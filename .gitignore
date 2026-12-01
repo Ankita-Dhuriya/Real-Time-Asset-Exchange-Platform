@@ -1,0 +1,241 @@
+# Implementation placeholder: .gitignore
+# ============================================================
+# Operating system
+# ============================================================
+
+.DS_Store
+.DS_Store?
+Thumbs.db
+Desktop.ini
+
+# ============================================================
+# IDEs / editors
+# ============================================================
+
+.idea/
+*.iml
+*.iws
+*.ipr
+
+.vscode/*
+!.vscode/extensions.json
+!.vscode/settings.json
+
+*.swp
+*.swo
+*~
+.project
+.classpath
+.settings/
+
+# ============================================================
+# Environment / secrets
+# ============================================================
+
+.env
+.env.*
+!.env.example
+
+*.pem
+*.key
+*.crt
+*.p12
+*.pfx
+
+secrets/
+credentials/
+.local/
+
+# ============================================================
+# Kotlin / Gradle / JVM
+# ============================================================
+
+.gradle/
+**/build/
+**/out/
+*.class
+*.jar
+*.war
+*.ear
+
+hs_err_pid*
+replay_pid*
+
+# Kotlin compiler
+.kotlin/
+
+# ============================================================
+# Python
+# ============================================================
+
+__pycache__/
+*.py[cod]
+*$py.class
+
+*.so
+
+.Python
+
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.pytype/
+.pyre/
+
+.coverage
+.coverage.*
+htmlcov/
+coverage.xml
+*.cover
+*.py,cover
+
+dist/
+build/
+*.egg-info/
+.eggs/
+
+.venv/
+venv/
+env/
+ENV/
+
+pip-wheel-metadata/
+poetry.lock
+
+# ============================================================
+# Node / React / Vite
+# ============================================================
+
+node_modules/
+.npm/
+.pnpm-store/
+.yarn/
+.yarn-cache/
+
+*.tgz
+
+dist/
+.vite/
+.cache/
+
+# Environment files
+.env.local
+.env.development.local
+.env.test.local
+.env.production.local
+
+# ============================================================
+# Test / coverage output
+# ============================================================
+
+coverage/
+test-results/
+junit-reports/
+reports/
+
+*.log
+*.log.*
+logs/
+
+# ============================================================
+# Generated files
+# ============================================================
+
+generated/
+generated-code/
+tmp/
+temp/
+*.tmp
+*.bak
+*.orig
+
+# ============================================================
+# Docker
+# ============================================================
+
+docker-compose.override.yml
+
+# ============================================================
+# Terraform
+# ============================================================
+
+.terraform/
+.terraform.lock.hcl
+*.tfstate
+*.tfstate.*
+crash.log
+crash.*.log
+override.tf
+override.tf.json
+*_override.tf
+*_override.tf.json
+
+# Terraform variable files may contain secrets
+*.tfvars
+*.tfvars.json
+!*.tfvars.example
+
+# ============================================================
+# Kubernetes
+# ============================================================
+
+*.sealedsecret.yaml
+*.secret.yaml
+
+# ============================================================
+# Database / local data
+# ============================================================
+
+*.db
+*.sqlite
+*.sqlite3
+*.dump
+*.sql.gz
+
+# ============================================================
+# Local service state
+# ============================================================
+
+.data/
+.local-data/
+runtime/
+storage/
+
+# ============================================================
+# OS / temporary files
+# ============================================================
+
+*.pid
+*.pid.lock
+*.seed
+*.pidfile
+
+# ============================================================
+# Security / scanning output
+# ============================================================
+
+.sarif
+*.sarif
+dependency-check-report.*
+trivy-report.*
+grype-report.*
+
+# ============================================================
+# Documentation generated output
+# ============================================================
+
+site/
+docs/_build/
+docs/generated/
+
+# ============================================================
+# Tool-specific
+# ============================================================
+
+.DS_Store
+.mvn/
+!mvnw
+!mvnw.cmd
+
+# Gradle wrapper JAR is intentionally ignored only if generated
+# locally; repository-owned wrapper artifacts can be explicitly added.
