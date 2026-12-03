@@ -1,0 +1,39 @@
+-- SQL implementation placeholder: db/seeds/users.sql
+INSERT INTO users (
+    id,
+    email,
+    password_hash,
+    first_name,
+    last_name,
+    role,
+    status
+)
+VALUES
+(
+    '10000000-0000-0000-0000-000000000001',
+    'admin@assetexchange.example.com',
+    '$2a$12$PLACEHOLDER_ADMIN_PASSWORD_HASH',
+    'Platform',
+    'Admin',
+    'ADMIN',
+    'ACTIVE'
+),
+(
+    '10000000-0000-0000-0000-000000000002',
+    'provider1@assetexchange.example.com',
+    '$2a$12$PLACEHOLDER_PROVIDER_PASSWORD_HASH',
+    'Provider',
+    'One',
+    'PROVIDER',
+    'ACTIVE'
+),
+(
+    '10000000-0000-0000-0000-000000000003',
+    'user1@assetexchange.example.com',
+    '$2a$12$PLACEHOLDER_USER_PASSWORD_HASH',
+    'Demo',
+    'User',
+    'USER',
+    'ACTIVE'
+)
+ON CONFLICT (id) DO NOTHING;
