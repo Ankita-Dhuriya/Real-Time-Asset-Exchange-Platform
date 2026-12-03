@@ -1,0 +1,12 @@
+{
+  "id": "8b7e3f2a-51f1-4b6e-9f3c-9b9c52d12f90",
+  "reservationId": "7c9e6679-7425-40de-944b-e07fc1f90ae7",
+  "assetId": "550e8400-e29b-41d4-a716-446655440000",
+  "providerId": "provider-acme-001",
+  "resourceId": "provider-acme-001:550e8400-e29b-41d4-a716-446655440000",
+  "quantity": 4,
+  "status": "ALLOCATED",
+  "providerReference": "mock-9c6d2b1a",
+  "createdAt": "2026-09-26T16:00:03Z",
+  "updatedAt": "2026-09-26T16:00:04Z"
+}

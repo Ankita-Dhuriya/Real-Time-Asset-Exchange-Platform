@@ -1,0 +1,158 @@
+# Configuration placeholder: api/openapi/availability.yaml
+openapi: 3.1.0
+
+info:
+  title: Asset Availability API
+  version: 1.0.0
+
+paths:
+
+  /api/v1/assets/{assetId}/availability:
+
+    post:
+      tags:
+        - Availability
+      summary: Add an availability window
+
+      parameters:
+        - $ref: "#/components/parameters/AssetId"
+
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AvailabilityRequest"
+
+      responses:
+
+        "201":
+          description: Availability created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AvailabilityWindow"
+
+        "409":
+          description: Overlapping availability window
+
+    get:
+      tags:
+        - Availability
+      summary: Get asset availability
+
+      parameters:
+        - $ref: "#/components/parameters/AssetId"
+
+      responses:
+
+        "200":
+          description: Availability windows
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/AvailabilityWindow"
+
+  /api/v1/assets/{assetId}/availability/check:
+
+    get:
+      tags:
+        - Availability
+      summary: Check whether an asset is available
+
+      parameters:
+
+        - $ref: "#/components/parameters/AssetId"
+
+        - name: start
+          in: query
+          required: true
+          schema:
+            type: string
+            format: date-time
+
+        - name: end
+          in: query
+          required: true
+          schema:
+            type: string
+            format: date-time
+
+      responses:
+
+        "200":
+          description: Availability result
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AvailabilityCheckResponse"
+
+components:
+
+  parameters:
+
+    AssetId:
+      name: assetId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+
+  schemas:
+
+    AvailabilityRequest:
+      type: object
+      required:
+        - start
+        - end
+      properties:
+        start:
+          type: string
+          format: date-time
+        end:
+          type: string
+          format: date-time
+
+    AvailabilityWindow:
+      type: object
+      required:
+        - id
+        - assetId
+        - start
+        - end
+      properties:
+        id:
+          type: string
+          format: uuid
+        assetId:
+          type: string
+          format: uuid
+        start:
+          type: string
+          format: date-time
+        end:
+          type: string
+          format: date-time
+
+    AvailabilityCheckResponse:
+      type: object
+      required:
+        - assetId
+        - start
+        - end
+        - available
+      properties:
+        assetId:
+          type: string
+          format: uuid
+        start:
+          type: string
+          format: date-time
+        end:
+          type: string
+          format: date-time
+        available:
+          type: boolean

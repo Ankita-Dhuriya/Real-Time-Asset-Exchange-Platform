@@ -1,0 +1,120 @@
+# Configuration placeholder: api/openapi/pricing.yaml
+openapi: 3.1.0
+
+info:
+  title: Pricing API
+  version: 1.0.0
+
+paths:
+
+  /api/v1/pricing/quotes:
+
+    post:
+      tags:
+        - Pricing
+      summary: Generate a price quote
+
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PriceQuoteRequest"
+
+      responses:
+
+        "200":
+          description: Price quote
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PriceQuote"
+
+        "400":
+          description: Invalid pricing request
+
+components:
+
+  schemas:
+
+    PriceQuoteRequest:
+      type: object
+      required:
+        - assetId
+        - providerId
+        - quantity
+        - start
+        - end
+        - basePrice
+      properties:
+        assetId:
+          type: string
+          format: uuid
+        providerId:
+          type: string
+        quantity:
+          type: integer
+          minimum: 1
+        start:
+          type: string
+          format: date-time
+        end:
+          type: string
+          format: date-time
+        basePrice:
+          type: number
+          format: double
+          minimum: 0
+        demandLevel:
+          type: number
+          format: double
+          minimum: 0
+          default: 1
+        providerMultiplier:
+          type: number
+          format: double
+          minimum: 0
+          default: 1
+
+    PriceQuote:
+      type: object
+      required:
+        - id
+        - assetId
+        - providerId
+        - quantity
+        - currency
+        - basePrice
+        - finalPrice
+        - createdAt
+        - expiresAt
+      properties:
+        id:
+          type: string
+          format: uuid
+        assetId:
+          type: string
+          format: uuid
+        providerId:
+          type: string
+        quantity:
+          type: integer
+        currency:
+          type: string
+          example: USD
+        basePrice:
+          type: number
+          format: double
+        finalPrice:
+          type: number
+          format: double
+        appliedRules:
+          type: array
+          items:
+            type: string
+        createdAt:
+          type: string
+          format: date-time
+        expiresAt:
+          type: string
+          format: date-time

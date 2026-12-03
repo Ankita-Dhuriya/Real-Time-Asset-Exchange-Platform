@@ -1,0 +1,168 @@
+# Configuration placeholder: api/openapi/allocations.yaml
+openapi: 3.1.0
+
+info:
+  title: Allocation API
+  version: 1.0.0
+
+paths:
+
+  /api/v1/allocations:
+
+    post:
+      tags:
+        - Allocations
+      summary: Allocate resources for a reservation
+
+      parameters:
+
+        - $ref: "#/components/parameters/IdempotencyKey"
+
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateAllocationRequest"
+
+      responses:
+
+        "201":
+          description: Allocation created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Allocation"
+
+        "409":
+          description: Allocation conflict
+
+  /api/v1/allocations/{allocationId}:
+
+    get:
+      tags:
+        - Allocations
+      summary: Get allocation
+
+      parameters:
+        - $ref: "#/components/parameters/AllocationId"
+
+      responses:
+
+        "200":
+          description: Allocation
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Allocation"
+
+        "404":
+          description: Allocation not found
+
+  /api/v1/allocations/{allocationId}/complete:
+
+    post:
+      tags:
+        - Allocations
+      summary: Mark allocation as completed
+
+      parameters:
+        - $ref: "#/components/parameters/AllocationId"
+
+      responses:
+
+        "200":
+          description: Allocation completed
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Allocation"
+
+        "409":
+          description: Invalid allocation state
+
+components:
+
+  parameters:
+
+    AllocationId:
+      name: allocationId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+
+    IdempotencyKey:
+      name: Idempotency-Key
+      in: header
+      required: false
+      schema:
+        type: string
+
+  schemas:
+
+    CreateAllocationRequest:
+      type: object
+      required:
+        - reservationId
+        - assetId
+        - providerId
+        - quantity
+      properties:
+        reservationId:
+          type: string
+          format: uuid
+        assetId:
+          type: string
+          format: uuid
+        providerId:
+          type: string
+        quantity:
+          type: integer
+          minimum: 1
+
+    Allocation:
+      type: object
+      required:
+        - id
+        - reservationId
+        - assetId
+        - providerId
+        - resourceId
+        - quantity
+        - status
+      properties:
+        id:
+          type: string
+          format: uuid
+        reservationId:
+          type: string
+          format: uuid
+        assetId:
+          type: string
+          format: uuid
+        providerId:
+          type: string
+        resourceId:
+          type: string
+        quantity:
+          type: integer
+        status:
+          type: string
+          enum:
+            - PENDING
+            - ALLOCATED
+            - FAILED
+            - CANCELLED
+            - COMPLETED
+        providerReference:
+          type: string
+        failureReason:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time

@@ -1,0 +1,159 @@
+# Configuration placeholder: api/openapi/marketplace.yaml
+openapi: 3.1.0
+
+info:
+  title: Marketplace API
+  version: 1.0.0
+
+paths:
+
+  /api/v1/search:
+
+    get:
+      tags:
+        - Marketplace
+      summary: Search assets
+
+      parameters:
+
+        - name: query
+          in: query
+          schema:
+            type: string
+
+        - name: type
+          in: query
+          schema:
+            type: string
+
+        - name: providerId
+          in: query
+          schema:
+            type: string
+
+        - name: page
+          in: query
+          schema:
+            type: integer
+            minimum: 0
+            default: 0
+
+        - name: size
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 20
+
+      responses:
+
+        "200":
+          description: Search results
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SearchResponse"
+
+  /api/v1/search/availability:
+
+    get:
+      tags:
+        - Marketplace
+      summary: Search assets available in a time window
+
+      parameters:
+
+        - name: start
+          in: query
+          required: true
+          schema:
+            type: string
+            format: date-time
+
+        - name: end
+          in: query
+          required: true
+          schema:
+            type: string
+            format: date-time
+
+        - name: type
+          in: query
+          schema:
+            type: string
+
+        - name: quantity
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            default: 1
+
+      responses:
+
+        "200":
+          description: Available assets
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SearchResponse"
+
+components:
+
+  schemas:
+
+    SearchResponse:
+      type: object
+      required:
+        - results
+        - page
+      properties:
+
+        results:
+          type: array
+          items:
+            $ref: "#/components/schemas/SearchAsset"
+
+        page:
+          $ref: "#/components/schemas/PageMetadata"
+
+    SearchAsset:
+      type: object
+      required:
+        - assetId
+        - providerId
+        - name
+        - type
+        - status
+      properties:
+        assetId:
+          type: string
+          format: uuid
+        providerId:
+          type: string
+        name:
+          type: string
+        type:
+          type: string
+        status:
+          type: string
+        available:
+          type: boolean
+
+    PageMetadata:
+      type: object
+      required:
+        - page
+        - size
+        - totalElements
+        - totalPages
+      properties:
+        page:
+          type: integer
+        size:
+          type: integer
+        totalElements:
+          type: integer
+        totalPages:
+          type: integer

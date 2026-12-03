@@ -1,0 +1,482 @@
+# Configuration placeholder: api/openapi/openapi.yaml
+
+---
+
+# OpenAPI Contracts
+
+## 2. `api/openapi/openapi.yaml`
+
+```yaml
+openapi: 3.1.0
+
+info:
+  title: Asset Exchange Platform API
+  version: 1.0.0
+  description: |
+    Public API contract for the Real-Time Asset Exchange platform.
+
+    The platform enables users to discover assets, check availability,
+    create reservations, obtain price quotes, and track resource allocation.
+
+servers:
+  - url: http://localhost:8080
+    description: Local Gateway
+  - url: https://api.assetexchange.example.com
+    description: Production API
+
+tags:
+  - name: Authentication
+  - name: Assets
+  - name: Availability
+  - name: Marketplace
+  - name: Reservations
+  - name: Allocations
+  - name: Pricing
+  - name: Administration
+
+security:
+  - bearerAuth: []
+
+paths:
+
+  /api/v1/auth/login:
+    $ref: "./auth.yaml#/paths/~1api~1v1~1auth~1login"
+
+  /api/v1/auth/refresh:
+    $ref: "./auth.yaml#/paths/~1api~1v1~1auth~1refresh"
+
+  /api/v1/assets:
+    $ref: "./assets.yaml#/paths/~1api~1v1~1assets"
+
+  /api/v1/assets/{assetId}:
+    $ref: "./assets.yaml#/paths/~1api~1v1~1assets~1{assetId}"
+
+  /api/v1/assets/{assetId}/status:
+    $ref: "./assets.yaml#/paths/~1api~1v1~1assets~1{assetId}~1status"
+
+  /api/v1/assets/{assetId}/availability:
+    $ref: "./availability.yaml#/paths/~1api~1v1~1assets~1{assetId}~1availability"
+
+  /api/v1/assets/{assetId}/availability/check:
+    $ref: "./availability.yaml#/paths/~1api~1v1~1assets~1{assetId}~1availability~1check"
+
+  /api/v1/providers/{providerId}/assets:
+    $ref: "./assets.yaml#/paths/~1api~1v1~1providers~1{providerId}~1assets"
+
+  /api/v1/search:
+    $ref: "./marketplace.yaml#/paths/~1api~1v1~1search"
+
+  /api/v1/search/availability:
+    $ref: "./marketplace.yaml#/paths/~1api~1v1~1search~1availability"
+
+  /api/v1/reservations:
+    $ref: "./reservations.yaml#/paths/~1api~1v1~1reservations"
+
+  /api/v1/reservations/{reservationId}:
+    $ref: "./reservations.yaml#/paths/~1api~1v1~1reservations~1{reservationId}"
+
+  /api/v1/reservations/{reservationId}/cancel:
+    $ref: "./reservations.yaml#/paths/~1api~1v1~1reservations~1{reservationId}~1cancel"
+
+  /api/v1/allocations:
+    $ref: "./allocations.yaml#/paths/~1api~1v1~1allocations"
+
+  /api/v1/allocations/{allocationId}:
+    $ref: "./allocations.yaml#/paths/~1api~1v1~1allocations~1{allocationId}"
+
+  /api/v1/allocations/{allocationId}/complete:
+    $ref: "./allocations.yaml#/paths/~1api~1v1~1allocations~1{allocationId}~1complete"
+
+  /api/v1/pricing/quotes:
+    $ref: "./pricing.yaml#/paths/~1api~1v1~1pricing~1quotes"
+
+  /api/v1/admin/health:
+    $ref: "./admin.yaml#/paths/~1api~1v1~1admin~1health"
+
+  /api/v1/admin/metrics:
+    $ref: "./admin.yaml#/paths/~1api~1v1~1admin~1metrics"
+
+components:
+
+  securitySchemes:
+
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
+  schemas:
+
+    ErrorResponse:
+      type: object
+      required:
+        - code
+        - message
+        - correlationId
+        - timestamp
+      properties:
+        code:
+          type: string
+          example: RESERVATION_NOT_AVAILABLE
+        message:
+          type: string
+          example: The requested asset is no longer available.
+        correlationId:
+          type: string
+          example: corr-01J8ABC123
+        timestamp:
+          type: string
+          format: date-time
+        details:
+          type: object
+          additionalProperties: true
+
+    PageMetadata:
+      type: object
+      required:
+        - page
+        - size
+        - totalElements
+        - totalPages
+      properties:
+        page:
+          type: integer
+          minimum: 0
+        size:
+          type: integer
+          minimum: 1
+        totalElements:
+          type: integer
+          minimum: 0
+        totalPages:
+          type: integer
+          minimum: 0
+
+    Asset:
+      type: object
+      required:
+        - id
+        - providerId
+        - name
+        - type
+        - status
+        - createdAt
+        - updatedAt
+      properties:
+        id:
+          type: string
+          format: uuid
+        providerId:
+          type: string
+        name:
+          type: string
+        type:
+          type: string
+          enum:
+            - VEHICLE
+            - DRONE
+            - SATELLITE
+            - GPU
+            - DEVICE
+            - EQUIPMENT
+            - COMPUTE
+            - OTHER
+        description:
+          type: string
+        status:
+          type: string
+          enum:
+            - ACTIVE
+            - INACTIVE
+            - MAINTENANCE
+            - SUSPENDED
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+
+    Capacity:
+      type: object
+      required:
+        - assetId
+        - total
+        - available
+        - reserved
+      properties:
+        assetId:
+          type: string
+          format: uuid
+        total:
+          type: integer
+          minimum: 0
+        available:
+          type: integer
+          minimum: 0
+        reserved:
+          type: integer
+          minimum: 0
+
+    AvailabilityWindow:
+      type: object
+      required:
+        - id
+        - assetId
+        - start
+        - end
+      properties:
+        id:
+          type: string
+          format: uuid
+        assetId:
+          type: string
+          format: uuid
+        start:
+          type: string
+          format: date-time
+        end:
+          type: string
+          format: date-time
+
+    Reservation:
+      type: object
+      required:
+        - id
+        - userId
+        - assetId
+        - quantity
+        - start
+        - end
+        - status
+        - createdAt
+        - updatedAt
+      properties:
+        id:
+          type: string
+          format: uuid
+        userId:
+          type: string
+        assetId:
+          type: string
+          format: uuid
+        quantity:
+          type: integer
+          minimum: 1
+        start:
+          type: string
+          format: date-time
+        end:
+          type: string
+          format: date-time
+        status:
+          type: string
+          enum:
+            - PENDING
+            - CONFIRMED
+            - CANCELLED
+            - EXPIRED
+        priceQuoteId:
+          type: string
+          format: uuid
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+
+    Allocation:
+      type: object
+      required:
+        - id
+        - reservationId
+        - assetId
+        - providerId
+        - resourceId
+        - quantity
+        - status
+        - createdAt
+        - updatedAt
+      properties:
+        id:
+          type: string
+          format: uuid
+        reservationId:
+          type: string
+          format: uuid
+        assetId:
+          type: string
+          format: uuid
+        providerId:
+          type: string
+        resourceId:
+          type: string
+        quantity:
+          type: integer
+          minimum: 1
+        status:
+          type: string
+          enum:
+            - PENDING
+            - ALLOCATED
+            - FAILED
+            - CANCELLED
+            - COMPLETED
+        providerReference:
+          type: string
+        failureReason:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+
+    PriceQuote:
+      type: object
+      required:
+        - id
+        - assetId
+        - providerId
+        - quantity
+        - currency
+        - basePrice
+        - finalPrice
+        - createdAt
+        - expiresAt
+      properties:
+        id:
+          type: string
+          format: uuid
+        assetId:
+          type: string
+          format: uuid
+        providerId:
+          type: string
+        quantity:
+          type: integer
+          minimum: 1
+        currency:
+          type: string
+          example: USD
+        basePrice:
+          type: number
+          format: double
+        finalPrice:
+          type: number
+          format: double
+        appliedRules:
+          type: array
+          items:
+            type: string
+        createdAt:
+          type: string
+          format: date-time
+        expiresAt:
+          type: string
+          format: date-time
+
+    SearchResult:
+      type: object
+      required:
+        - assets
+        - page
+      properties:
+        assets:
+          type: array
+          items:
+            $ref: "#/components/schemas/Asset"
+        page:
+          $ref: "#/components/schemas/PageMetadata"
+
+    HealthStatus:
+      type: object
+      required:
+        - status
+        - timestamp
+      properties:
+        status:
+          type: string
+          enum:
+            - UP
+            - DEGRADED
+            - DOWN
+        timestamp:
+          type: string
+          format: date-time
+        services:
+          type: object
+          additionalProperties:
+            type: string
+
+  parameters:
+
+    AssetId:
+      name: assetId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+
+    ReservationId:
+      name: reservationId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+
+    AllocationId:
+      name: allocationId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+
+    ProviderId:
+      name: providerId
+      in: path
+      required: true
+      schema:
+        type: string
+
+  responses:
+
+    BadRequest:
+      description: Invalid request
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorResponse"
+
+    Unauthorized:
+      description: Authentication required
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorResponse"
+
+    Forbidden:
+      description: Insufficient permissions
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorResponse"
+
+    NotFound:
+      description: Resource not found
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorResponse"
+
+    Conflict:
+      description: Resource conflict
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorResponse"

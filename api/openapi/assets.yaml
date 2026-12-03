@@ -1,0 +1,255 @@
+# Configuration placeholder: api/openapi/assets.yaml
+openapi: 3.1.0
+
+info:
+  title: Asset API
+  version: 1.0.0
+
+paths:
+
+  /api/v1/assets:
+
+    post:
+      tags:
+        - Assets
+      summary: Create an asset
+
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateAssetRequest"
+
+      responses:
+
+        "201":
+          description: Asset created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Asset"
+
+        "400":
+          description: Invalid asset
+
+    get:
+      tags:
+        - Assets
+      summary: List assets
+
+      parameters:
+
+        - name: page
+          in: query
+          schema:
+            type: integer
+            minimum: 0
+            default: 0
+
+        - name: size
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 20
+
+        - name: status
+          in: query
+          schema:
+            type: string
+
+      responses:
+
+        "200":
+          description: Assets
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AssetPage"
+
+  /api/v1/assets/{assetId}:
+
+    get:
+      tags:
+        - Assets
+      summary: Get an asset
+
+      parameters:
+
+        - $ref: "#/components/parameters/AssetId"
+
+      responses:
+
+        "200":
+          description: Asset
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Asset"
+
+        "404":
+          description: Asset not found
+
+  /api/v1/assets/{assetId}/status:
+
+    patch:
+      tags:
+        - Assets
+      summary: Update asset status
+
+      parameters:
+
+        - $ref: "#/components/parameters/AssetId"
+
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateAssetStatusRequest"
+
+      responses:
+
+        "200":
+          description: Status updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Asset"
+
+  /api/v1/providers/{providerId}/assets:
+
+    get:
+      tags:
+        - Assets
+      summary: List assets owned by a provider
+
+      parameters:
+
+        - $ref: "#/components/parameters/ProviderId"
+
+      responses:
+
+        "200":
+          description: Provider assets
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Asset"
+
+components:
+
+  parameters:
+
+    AssetId:
+      name: assetId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+
+    ProviderId:
+      name: providerId
+      in: path
+      required: true
+      schema:
+        type: string
+
+  schemas:
+
+    CreateAssetRequest:
+      type: object
+      required:
+        - providerId
+        - name
+        - type
+      properties:
+        providerId:
+          type: string
+        name:
+          type: string
+          minLength: 1
+        type:
+          type: string
+          enum:
+            - VEHICLE
+            - DRONE
+            - SATELLITE
+            - GPU
+            - DEVICE
+            - EQUIPMENT
+            - COMPUTE
+            - OTHER
+        description:
+          type: string
+
+    UpdateAssetStatusRequest:
+      type: object
+      required:
+        - status
+      properties:
+        status:
+          type: string
+          enum:
+            - ACTIVE
+            - INACTIVE
+            - MAINTENANCE
+            - SUSPENDED
+
+    Asset:
+      type: object
+      required:
+        - id
+        - providerId
+        - name
+        - type
+        - status
+        - createdAt
+        - updatedAt
+      properties:
+        id:
+          type: string
+          format: uuid
+        providerId:
+          type: string
+        name:
+          type: string
+        type:
+          type: string
+        description:
+          type: string
+        status:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+
+    AssetPage:
+      type: object
+      required:
+        - content
+        - page
+      properties:
+        content:
+          type: array
+          items:
+            $ref: "#/components/schemas/Asset"
+        page:
+          type: object
+          properties:
+            number:
+              type: integer
+            size:
+              type: integer
+            totalElements:
+              type: integer
+            totalPages:
+              type: integer

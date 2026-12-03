@@ -1,0 +1,82 @@
+# Configuration placeholder: api/openapi/admin.yaml
+openapi: 3.1.0
+
+info:
+  title: Asset Exchange Admin API
+  version: 1.0.0
+
+paths:
+
+  /api/v1/admin/health:
+
+    get:
+      tags:
+        - Administration
+      summary: Get platform health
+
+      responses:
+
+        "200":
+          description: Platform health
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HealthResponse"
+
+        "503":
+          description: Platform degraded or unavailable
+
+  /api/v1/admin/metrics:
+
+    get:
+      tags:
+        - Administration
+      summary: Get platform metrics
+
+      responses:
+
+        "200":
+          description: Platform metrics
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MetricsResponse"
+
+components:
+
+  schemas:
+
+    HealthResponse:
+      type: object
+      required:
+        - status
+        - timestamp
+        - services
+      properties:
+        status:
+          type: string
+          enum:
+            - UP
+            - DEGRADED
+            - DOWN
+        timestamp:
+          type: string
+          format: date-time
+        services:
+          type: object
+          additionalProperties:
+            type: string
+
+    MetricsResponse:
+      type: object
+      required:
+        - timestamp
+        - metrics
+      properties:
+        timestamp:
+          type: string
+          format: date-time
+        metrics:
+          type: object
+          additionalProperties:
+            type: number

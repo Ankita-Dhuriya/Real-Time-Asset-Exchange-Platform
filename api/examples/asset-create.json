@@ -1,0 +1,6 @@
+{
+  "providerId": "provider-acme-001",
+  "name": "GPU Cluster Node A100-01",
+  "type": "GPU",
+  "description": "NVIDIA A100 compute node available for distributed workloads."
+}
