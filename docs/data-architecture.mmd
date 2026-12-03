@@ -1,0 +1,60 @@
+flowchart TB
+    subgraph Sources["Transactional Sources"]
+        Identity["Identity Service"]
+        Asset["Asset Service"]
+        Reservation["Reservation Service"]
+        Allocation["Allocation Service"]
+        Pricing["Pricing Service"]
+    end
+
+    PostgreSQL[("PostgreSQL\nSystem of Record")]
+
+    subgraph CoreData["Core Relational Data"]
+        Users["Users"]
+        Providers["Providers"]
+        Assets["Assets"]
+        Capacity["Capacity"]
+        Availability["Availability"]
+        PriceRules["Price Rules"]
+        Reservations["Reservations"]
+        Allocations["Allocations"]
+        Idempotency["Idempotency Keys"]
+        Audit["Audit Events"]
+    end
+
+    Identity --> Users
+    Identity --> Providers
+    Asset --> Assets
+    Asset --> Capacity
+    Asset --> Availability
+    Pricing --> PriceRules
+    Reservation --> Reservations
+    Allocation --> Allocations
+
+    Users --> PostgreSQL
+    Providers --> PostgreSQL
+    Assets --> PostgreSQL
+    Capacity --> PostgreSQL
+    Availability --> PostgreSQL
+    PriceRules --> PostgreSQL
+    Reservations --> PostgreSQL
+    Allocations --> PostgreSQL
+    Idempotency --> PostgreSQL
+    Audit --> PostgreSQL
+
+    PostgreSQL --> Outbox["Transactional Outbox"]
+
+    Outbox --> Kafka[("Kafka Event Backbone")]
+
+    Kafka --> SearchProjection["Marketplace Projection"]
+    SearchProjection --> OpenSearch[("OpenSearch")]
+
+    Kafka --> CacheUpdater["Cache Consumers"]
+    CacheUpdater --> Redis[("Redis")]
+
+    Kafka --> AI["Forecasting / AI"]
+    AI --> Features["Feature Store / Derived Features"]
+    Features --> Forecasts["Forecasts & Anomalies"]
+
+    PostgreSQL --> Analytics["Operational Analytics"]
+    Kafka --> Analytics

@@ -1,0 +1,51 @@
+flowchart TB
+    Client["Client"]
+
+    Gateway["API Gateway"]
+
+    Auth["Authentication"]
+    Authorization["Authorization"]
+    RateLimit["Rate Limiting"]
+    Correlation["Correlation ID"]
+
+    Identity["Identity Service"]
+
+    Services["Protected Services"]
+
+    PostgreSQL[("PostgreSQL")]
+    Kafka[("Kafka")]
+    Redis[("Redis")]
+    OpenSearch[("OpenSearch")]
+
+    Secrets["Secrets / Environment Configuration"]
+    NetworkPolicy["Kubernetes Network Policies"]
+    Audit["Audit Events"]
+
+    Client --> Gateway
+
+    Gateway --> Correlation
+    Correlation --> RateLimit
+    RateLimit --> Auth
+
+    Auth --> Identity
+    Identity --> Authorization
+
+    Authorization --> Services
+
+    Services --> PostgreSQL
+    Services --> Kafka
+    Services --> Redis
+    Services --> OpenSearch
+
+    Services --> Audit
+    Audit --> PostgreSQL
+
+    Secrets --> Gateway
+    Secrets --> Services
+
+    NetworkPolicy -.-> Gateway
+    NetworkPolicy -.-> Services
+    NetworkPolicy -.-> PostgreSQL
+    NetworkPolicy -.-> Kafka
+    NetworkPolicy -.-> Redis
+    NetworkPolicy -.-> OpenSearch

@@ -1,0 +1,26 @@
+%% Mermaid diagram placeholder: docs/diagrams/system-context.mmd
+
+flowchart TB
+    Customer["Customer / User"]
+    Provider["Resource Provider"]
+    Operator["Platform Operator"]
+    External["External Provider APIs"]
+
+    System["Real-Time Asset Exchange Platform"]
+
+    Customer -->|"Search assets"| System
+    Customer -->|"Reserve resources"| System
+    Customer -->|"Cancel reservation"| System
+    Customer -->|"View pricing"| System
+
+    Provider -->|"Register assets"| System
+    Provider -->|"Publish capacity"| System
+    Provider -->|"Provide resource status"| System
+
+    Operator -->|"Operate / Monitor"| System
+
+    System -->|"Allocate resources"| External
+    System -->|"Provider synchronization"| External
+
+    System -->|"Notifications"| Customer
+    System -->|"Operational notifications"| Provider

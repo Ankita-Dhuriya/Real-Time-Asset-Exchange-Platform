@@ -1,0 +1,66 @@
+flowchart TB
+    Internet["Internet / Clients"]
+
+    subgraph Cloud["Cloud / Kubernetes Cluster"]
+        Ingress["Ingress / Load Balancer"]
+
+        subgraph Services["Application Namespace"]
+            Gateway["Gateway Pods"]
+            Identity["Identity Pods"]
+            Asset["Asset Pods"]
+            Marketplace["Marketplace Pods"]
+            Reservation["Reservation Pods"]
+            Allocation["Allocation Pods"]
+            Pricing["Pricing Pods"]
+            Notification["Notification Pods"]
+            Forecasting["Forecasting Pods"]
+        end
+
+        subgraph Data["Data Infrastructure"]
+            PostgreSQL[("PostgreSQL")]
+            Redis[("Redis")]
+            Kafka[("Kafka")]
+            OpenSearch[("OpenSearch")]
+        end
+
+        subgraph Monitoring["Observability"]
+            Prometheus["Prometheus"]
+            OTEL["OpenTelemetry Collector"]
+            Grafana["Grafana"]
+        end
+    end
+
+    Provider["External Provider APIs"]
+
+    Internet --> Ingress
+
+    Ingress --> Gateway
+
+    Gateway --> Identity
+    Gateway --> Asset
+    Gateway --> Marketplace
+    Gateway --> Reservation
+    Gateway --> Allocation
+    Gateway --> Pricing
+
+    Asset --> PostgreSQL
+    Reservation --> PostgreSQL
+    Allocation --> PostgreSQL
+    Identity --> PostgreSQL
+    Pricing --> PostgreSQL
+
+    Services --> Kafka
+    Kafka --> Marketplace
+    Kafka --> Notification
+    Kafka --> Forecasting
+
+    Marketplace --> OpenSearch
+    Marketplace --> Redis
+    Reservation --> Redis
+
+    Allocation --> Provider
+
+    Services --> OTEL
+    Services --> Prometheus
+    OTEL --> Grafana
+    Prometheus --> Grafana

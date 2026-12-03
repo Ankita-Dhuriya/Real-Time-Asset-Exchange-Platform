@@ -1,0 +1,60 @@
+flowchart TB
+    User["Customer"]
+    Provider["Provider"]
+    Operator["Operator"]
+
+    Gateway["API Gateway\n:8080"]
+
+    Identity["Identity Service\n:8081"]
+    Asset["Asset Service\n:8082"]
+    Marketplace["Marketplace Service\n:8083"]
+    Reservation["Reservation Service\n:8084"]
+    Allocation["Allocation Service\n:8085"]
+    Pricing["Pricing Service\n:8086"]
+    Notification["Notification Service\n:8087"]
+    Forecasting["Forecasting / AI Service\n:8088"]
+
+    PostgreSQL[("PostgreSQL\nAuthoritative Data")]
+    Kafka[("Kafka\nEvent Backbone")]
+    Redis[("Redis\nCache / Idempotency")]
+    OpenSearch[("OpenSearch\nSearch Projection")]
+
+    Providers["External Provider APIs"]
+
+    User --> Gateway
+    Provider --> Gateway
+    Operator --> Gateway
+
+    Gateway --> Identity
+    Gateway --> Asset
+    Gateway --> Marketplace
+    Gateway --> Reservation
+    Gateway --> Allocation
+    Gateway --> Pricing
+
+    Asset --> PostgreSQL
+    Reservation --> PostgreSQL
+    Allocation --> PostgreSQL
+    Identity --> PostgreSQL
+    Pricing --> PostgreSQL
+
+    Asset --> Kafka
+    Reservation --> Kafka
+    Allocation --> Kafka
+    Pricing --> Kafka
+
+    Kafka --> Marketplace
+    Kafka --> Notification
+    Kafka --> Forecasting
+    Kafka --> Pricing
+
+    Marketplace --> OpenSearch
+    Marketplace --> Redis
+    Reservation --> Redis
+
+    Allocation --> Providers
+    Forecasting --> PostgreSQL
+    Forecasting --> Kafka
+
+    Notification --> User
+    Notification --> Provider

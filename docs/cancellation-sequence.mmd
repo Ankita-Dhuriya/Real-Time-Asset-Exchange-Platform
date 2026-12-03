@@ -1,0 +1,39 @@
+sequenceDiagram
+    autonumber
+
+    actor Customer
+    participant Gateway
+    participant Reservation
+    participant PostgreSQL
+    participant Outbox
+    participant Kafka
+    participant Allocation
+    participant Notification
+
+    Customer->>Gateway: POST /api/v1/reservations/{id}/cancel
+    Gateway->>Reservation: Cancel reservation
+
+    Reservation->>PostgreSQL: BEGIN transaction
+    Reservation->>PostgreSQL: SELECT reservation FOR UPDATE
+
+    alt Reservation cannot be cancelled
+        PostgreSQL-->>Reservation: Invalid state
+        Reservation->>PostgreSQL: ROLLBACK
+        Reservation-->>Gateway: Cancellation rejected
+        Gateway-->>Customer: Error
+    else Cancellation allowed
+        Reservation->>PostgreSQL: Update reservation = CANCELLED
+        Reservation->>PostgreSQL: Restore capacity
+        Reservation->>Outbox: Store ReservationCancelled event
+        Reservation->>PostgreSQL: COMMIT
+
+        Reservation->>Kafka: Publish ReservationCancelled
+        Kafka->>Allocation: Cancellation event
+        Allocation->>Allocation: Release provider allocation if required
+
+        Kafka->>Notification: Cancellation event
+        Notification-->>Customer: Cancellation notification
+
+        Reservation-->>Gateway: Cancellation confirmed
+        Gateway-->>Customer: Cancelled
+    end

@@ -1,0 +1,47 @@
+sequenceDiagram
+    autonumber
+
+    actor Customer
+    participant Gateway
+    participant Reservation
+    participant Redis
+    participant PostgreSQL
+    participant Outbox
+    participant Kafka
+    participant Notification
+
+    Customer->>Gateway: POST /api/v1/reservations
+    Gateway->>Gateway: Authenticate + rate limit
+    Gateway->>Reservation: Create reservation
+
+    Reservation->>Redis: Check idempotency key
+
+    alt Request already processed
+        Redis-->>Reservation: Existing response
+        Reservation-->>Gateway: Existing reservation
+        Gateway-->>Customer: Idempotent response
+    else New request
+        Reservation->>PostgreSQL: BEGIN transaction
+        Reservation->>PostgreSQL: SELECT capacity FOR UPDATE
+        PostgreSQL-->>Reservation: Current capacity
+
+        alt Capacity unavailable
+            Reservation->>PostgreSQL: ROLLBACK
+            Reservation-->>Gateway: Capacity unavailable
+            Gateway-->>Customer: Reservation rejected
+        else Capacity available
+            Reservation->>PostgreSQL: Update capacity
+            Reservation->>PostgreSQL: Create reservation
+            Reservation->>Outbox: Store ReservationCreated event
+            Reservation->>PostgreSQL: COMMIT
+
+            Reservation->>Redis: Store idempotency result
+            Reservation->>Kafka: Publish event
+            Kafka->>Notification: ReservationCreated
+
+            Notification-->>Customer: Reservation notification
+
+            Reservation-->>Gateway: Reservation created
+            Gateway-->>Customer: Reservation response
+        end
+    end

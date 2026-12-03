@@ -1,0 +1,70 @@
+flowchart TB
+    subgraph Producers["Event Producers"]
+        Asset["Asset Service"]
+        Reservation["Reservation Service"]
+        Allocation["Allocation Service"]
+        Pricing["Pricing Service"]
+        Forecasting["Forecasting Service"]
+    end
+
+    Outbox["Transactional Outbox"]
+
+    Kafka[("Kafka Event Backbone")]
+
+    subgraph Topics["Domain Event Topics"]
+        AssetTopic["asset.*"]
+        ReservationTopic["reservation.*"]
+        AllocationTopic["allocation.*"]
+        PaymentTopic["payment.*"]
+        ForecastTopic["forecasting.*"]
+    end
+
+    subgraph Consumers["Event Consumers"]
+        Marketplace["Marketplace Projection"]
+        Notification["Notification Service"]
+        AllocationConsumer["Allocation"]
+        PricingConsumer["Pricing"]
+        ForecastConsumer["Forecasting"]
+        Analytics["Analytics"]
+    end
+
+    subgraph Reliability["Event Reliability"]
+        Retry["Retry"]
+        DLQ["Dead Letter Queue"]
+        Idempotency["Idempotent Consumer"]
+    end
+
+    Asset --> Outbox
+    Reservation --> Outbox
+    Allocation --> Outbox
+    Pricing --> Outbox
+    Forecasting --> Outbox
+
+    Outbox --> Kafka
+
+    Kafka --> AssetTopic
+    Kafka --> ReservationTopic
+    Kafka --> AllocationTopic
+    Kafka --> PaymentTopic
+    Kafka --> ForecastTopic
+
+    AssetTopic --> Marketplace
+    AssetTopic --> Analytics
+
+    ReservationTopic --> Notification
+    ReservationTopic --> AllocationConsumer
+    ReservationTopic --> ForecastConsumer
+    ReservationTopic --> Analytics
+
+    AllocationTopic --> Notification
+    AllocationTopic --> Analytics
+
+    PaymentTopic --> Notification
+    PaymentTopic --> Analytics
+
+    ForecastTopic --> PricingConsumer
+    ForecastTopic --> Analytics
+
+    Kafka --> Retry
+    Retry --> Idempotency
+    Retry --> DLQ

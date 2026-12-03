@@ -1,0 +1,50 @@
+flowchart LR
+    Gateway["Gateway\n8080"]
+
+    Identity["Identity\n8081"]
+    Asset["Asset\n8082"]
+    Marketplace["Marketplace\n8083"]
+    Reservation["Reservation\n8084"]
+    Allocation["Allocation\n8085"]
+    Pricing["Pricing\n8086"]
+    Notification["Notification\n8087"]
+    Forecasting["Forecasting AI\n8088"]
+
+    PostgreSQL[("PostgreSQL")]
+    Kafka[("Kafka")]
+    Redis[("Redis")]
+    OpenSearch[("OpenSearch")]
+    Provider["Provider APIs"]
+
+    Gateway --> Identity
+    Gateway --> Asset
+    Gateway --> Marketplace
+    Gateway --> Reservation
+    Gateway --> Allocation
+    Gateway --> Pricing
+
+    Asset --> PostgreSQL
+    Reservation --> PostgreSQL
+    Allocation --> PostgreSQL
+    Identity --> PostgreSQL
+    Pricing --> PostgreSQL
+
+    Asset -->|"Asset / Capacity Events"| Kafka
+    Reservation -->|"Reservation Events"| Kafka
+    Allocation -->|"Allocation Events"| Kafka
+
+    Kafka --> Marketplace
+    Kafka --> Notification
+    Kafka --> Forecasting
+    Kafka --> Pricing
+
+    Marketplace --> OpenSearch
+    Marketplace --> Redis
+    Reservation --> Redis
+
+    Allocation --> Provider
+
+    Forecasting -->|"Forecast Events"| Kafka
+    Forecasting --> PostgreSQL
+
+    Notification -->|"Email / Push"| External["Notification Providers"]

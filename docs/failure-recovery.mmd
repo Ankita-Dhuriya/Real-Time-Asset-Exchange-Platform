@@ -1,0 +1,48 @@
+flowchart TB
+    Failure["Failure Detected"]
+
+    Failure --> Classify{"Failure Type"}
+
+    Classify --> DB["Database Failure"]
+    Classify --> Kafka["Kafka / Broker Failure"]
+    Classify --> Provider["Provider Failure"]
+    Classify --> Cache["Redis / Cache Failure"]
+    Classify --> Search["OpenSearch Failure"]
+    Classify --> Service["Service Failure"]
+    Classify --> AI["AI / Forecasting Failure"]
+
+    DB --> DBRecovery["Retry / reconnect\nTransactional rollback"]
+    DBRecovery --> DBTruth["Preserve PostgreSQL authority"]
+
+    Kafka --> KafkaRetry["Retry producer / consumer"]
+    KafkaRetry --> DLQ["Dead Letter Queue"]
+    DLQ --> Replay["Controlled replay"]
+
+    Provider --> ProviderRetry["Retry with idempotency"]
+    ProviderRetry --> Reconcile["Provider reconciliation"]
+    Reconcile --> AllocationState["Correct allocation state"]
+
+    Cache --> CacheBypass["Bypass cache"]
+    CacheBypass --> DBFallback["Read authoritative data"]
+
+    Search --> SearchFallback["Degrade search"]
+    SearchFallback --> Rebuild["Rebuild projection from events"]
+
+    Service --> Health["Health checks"]
+    Health --> Kubernetes["Kubernetes restart / reschedule"]
+    Kubernetes --> RetryTraffic["Retry / reroute traffic"]
+
+    AI --> AIUnavailable["Disable AI-dependent optimization"]
+    AIUnavailable --> Deterministic["Use deterministic rules / defaults"]
+
+    DBTruth --> Recovery["Recovered System"]
+    Replay --> Recovery
+    AllocationState --> Recovery
+    DBFallback --> Recovery
+    Rebuild --> Recovery
+    RetryTraffic --> Recovery
+    Deterministic --> Recovery
+
+    Recovery --> Verify["Validate invariants"]
+    Verify --> Observe["Observe metrics / logs / traces"]
+    Observe --> Resume["Resume normal processing"]

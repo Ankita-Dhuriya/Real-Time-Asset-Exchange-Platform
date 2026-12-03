@@ -1,0 +1,55 @@
+flowchart TB
+    subgraph API["API Layer"]
+        Controllers["REST Controllers"]
+        Filters["Authentication / Correlation / Rate Limiting"]
+    end
+
+    subgraph Domain["Domain Layer"]
+        Services["Application Services"]
+        StateMachines["State Machines"]
+        Rules["Business Rules"]
+        Matchers["Resource Matchers"]
+    end
+
+    subgraph Persistence["Persistence Layer"]
+        Repositories["Repositories"]
+        PostgreSQL[("PostgreSQL")]
+        Redis[("Redis")]
+    end
+
+    subgraph Messaging["Messaging Layer"]
+        Producers["Kafka Producers"]
+        Consumers["Kafka Consumers"]
+        Retry["Retry Policy"]
+        DLQ["Dead Letter Publisher"]
+    end
+
+    subgraph External["External Integrations"]
+        ProviderAdapter["Provider Adapter"]
+        Email["Email Sender"]
+        Push["Push Sender [SIMULATED]"]
+    end
+
+    Controllers --> Filters
+    Filters --> Services
+
+    Services --> StateMachines
+    Services --> Rules
+    Services --> Matchers
+
+    Services --> Repositories
+    Repositories --> PostgreSQL
+
+    Services --> Redis
+
+    Services --> Producers
+    Consumers --> Services
+    Consumers --> Retry
+    Retry --> DLQ
+
+    Services --> ProviderAdapter
+    Services --> Email
+    Services --> Push
+
+    Producers --> Kafka[("Kafka")]
+    Kafka --> Consumers

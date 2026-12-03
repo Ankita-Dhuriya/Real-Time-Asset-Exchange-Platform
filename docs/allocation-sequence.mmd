@@ -1,0 +1,46 @@
+sequenceDiagram
+    autonumber
+
+    actor System
+    participant Reservation
+    participant Kafka
+    participant Allocation
+    participant Matcher
+    participant Provider
+    participant PostgreSQL
+    participant Outbox
+    participant Notification
+
+    Reservation->>Kafka: ReservationConfirmed
+    Kafka->>Allocation: Consume event
+
+    Allocation->>Allocation: Check idempotency
+    Allocation->>Matcher: Find matching resource
+
+    alt No resource available
+        Matcher-->>Allocation: No match
+        Allocation->>PostgreSQL: Save FAILED allocation
+        Allocation->>Outbox: AllocationCreated(FAILED)
+        Allocation->>Kafka: Publish failure event
+        Kafka->>Notification: Notify allocation failure
+    else Resource matched
+        Matcher-->>Allocation: Resource selected
+
+        Allocation->>PostgreSQL: Save PENDING allocation
+        Allocation->>Provider: Allocate resource
+
+        alt Provider allocation succeeds
+            Provider-->>Allocation: Provider reference
+            Allocation->>PostgreSQL: Mark ALLOCATED
+            Allocation->>Outbox: AllocationCreated(ALLOCATED)
+            Allocation->>Kafka: Publish allocation event
+            Kafka->>Notification: Notify customer
+        else Provider allocation fails
+            Provider-->>Allocation: Allocation failure
+            Allocation->>PostgreSQL: Mark FAILED
+            Allocation->>Outbox: AllocationCreated(FAILED)
+            Allocation->>Kafka: Publish failure event
+        end
+    end
+
+    Note over Allocation,Provider: Reconciliation periodically checks provider state
