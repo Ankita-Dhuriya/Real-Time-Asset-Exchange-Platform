@@ -2,7 +2,7 @@
   "info": {
     "_postman_id": "f7b2c6e4-4d91-4d1a-a3d8-assetexchange",
     "name": "Real-Time Asset Exchange API",
-    "description": "Postman collection for the Asset Exchange platform.",
+    "description": "Postman collection for the Real-Time Asset Exchange platform, aligned with OpenAPI v1 contracts.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "variable": [
@@ -25,6 +25,10 @@
     {
       "key": "allocationId",
       "value": "8b7e3f2a-51f1-4b6e-9f3c-9b9c52d12f90"
+    },
+    {
+      "key": "priceQuoteId",
+      "value": "6ba7b810-9dad-11d1-80b4-00c04fd430c8"
     }
   ],
   "item": [
@@ -57,7 +61,8 @@
                 "login"
               ]
             }
-          }
+          },
+          "response": []
         }
       ]
     },
@@ -84,7 +89,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"providerId\": \"provider-acme-001\",\n  \"name\": \"GPU Cluster Node A100-01\",\n  \"type\": \"GPU\",\n  \"description\": \"NVIDIA A100 compute node\"\n}"
+              "raw": "{\n  \"providerId\": \"provider-acme-001\",\n  \"name\": \"GPU Cluster Node A100-01\",\n  \"type\": \"GPU\",\n  \"description\": \"NVIDIA A100 compute node available for distributed workloads.\"\n}"
             },
             "url": {
               "raw": "{{baseUrl}}/api/v1/assets",
@@ -97,7 +102,8 @@
                 "assets"
               ]
             }
-          }
+          },
+          "response": []
         },
         {
           "name": "Get Asset",
@@ -121,7 +127,8 @@
                 "{{assetId}}"
               ]
             }
-          }
+          },
+          "response": []
         },
         {
           "name": "List Assets",
@@ -154,7 +161,8 @@
                 }
               ]
             }
-          }
+          },
+          "response": []
         }
       ]
     },
@@ -192,7 +200,8 @@
                 "availability"
               ]
             }
-          }
+          },
+          "response": []
         },
         {
           "name": "Check Availability",
@@ -228,7 +237,8 @@
                 }
               ]
             }
-          }
+          },
+          "response": []
         }
       ]
     },
@@ -274,7 +284,8 @@
                 }
               ]
             }
-          }
+          },
+          "response": []
         },
         {
           "name": "Search Available Assets",
@@ -312,7 +323,8 @@
                 }
               ]
             }
-          }
+          },
+          "response": []
         }
       ]
     },
@@ -349,7 +361,8 @@
                 "quotes"
               ]
             }
-          }
+          },
+          "response": []
         }
       ]
     },
@@ -376,7 +389,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"userId\": \"user-12345\",\n  \"assetId\": \"{{assetId}}\",\n  \"quantity\": 4,\n  \"start\": \"2026-09-26T18:00:00Z\",\n  \"end\": \"2026-09-26T22:00:00Z\",\n  \"priceQuoteId\": \"6ba7b810-9dad-11d1-80b4-00c04fd430c8\"\n}"
+              "raw": "{\n  \"userId\": \"user-12345\",\n  \"assetId\": \"{{assetId}}\",\n  \"quantity\": 4,\n  \"start\": \"2026-09-26T18:00:00Z\",\n  \"end\": \"2026-09-26T22:00:00Z\",\n  \"priceQuoteId\": \"{{priceQuoteId}}\"\n}"
             },
             "url": {
               "raw": "{{baseUrl}}/api/v1/reservations",
@@ -389,7 +402,99 @@
                 "reservations"
               ]
             }
-          }
+          },
+          "response": [
+            {
+              "name": "201 Created",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{accessToken}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "reservation-postman-001"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"userId\": \"user-12345\",\n  \"assetId\": \"{{assetId}}\",\n  \"quantity\": 4,\n  \"start\": \"2026-09-26T18:00:00Z\",\n  \"end\": \"2026-09-26T22:00:00Z\",\n  \"priceQuoteId\": \"{{priceQuoteId}}\"\n}"
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/reservations",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "reservations"
+                  ]
+                }
+              },
+              "status": "Created",
+              "code": 201,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"id\": \"7c9e6679-7425-40de-944b-e07fc1f90ae7\",\n  \"userId\": \"user-12345\",\n  \"assetId\": \"550e8400-e29b-41d4-a716-446655440000\",\n  \"quantity\": 4,\n  \"start\": \"2026-09-26T18:00:00Z\",\n  \"end\": \"2026-09-26T22:00:00Z\",\n  \"status\": \"CONFIRMED\",\n  \"priceQuoteId\": \"6ba7b810-9dad-11d1-80b4-00c04fd430c8\",\n  \"createdAt\": \"2026-09-26T16:00:00Z\",\n  \"updatedAt\": \"2026-09-26T16:00:02Z\"\n}"
+            },
+            {
+              "name": "409 Conflict - Capacity Unavailable",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{accessToken}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "reservation-postman-001"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"userId\": \"user-12345\",\n  \"assetId\": \"{{assetId}}\",\n  \"quantity\": 4,\n  \"start\": \"2026-09-26T18:00:00Z\",\n  \"end\": \"2026-09-26T22:00:00Z\",\n  \"priceQuoteId\": \"{{priceQuoteId}}\"\n}"
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/reservations",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "reservations"
+                  ]
+                }
+              },
+              "status": "Conflict",
+              "code": 409,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"code\": \"CAPACITY_UNAVAILABLE\",\n  \"message\": \"Requested capacity is not available for the specified time window.\",\n  \"requestId\": \"req-01J8XYZ987\"\n}"
+            }
+          ]
         },
         {
           "name": "Get Reservation",
@@ -413,7 +518,77 @@
                 "{{reservationId}}"
               ]
             }
-          }
+          },
+          "response": [
+            {
+              "name": "200 OK",
+              "originalRequest": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{accessToken}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/reservations/{{reservationId}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "reservations",
+                    "{{reservationId}}"
+                  ]
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"id\": \"7c9e6679-7425-40de-944b-e07fc1f90ae7\",\n  \"userId\": \"user-12345\",\n  \"assetId\": \"550e8400-e29b-41d4-a716-446655440000\",\n  \"quantity\": 4,\n  \"start\": \"2026-09-26T18:00:00Z\",\n  \"end\": \"2026-09-26T22:00:00Z\",\n  \"status\": \"CONFIRMED\",\n  \"priceQuoteId\": \"6ba7b810-9dad-11d1-80b4-00c04fd430c8\",\n  \"createdAt\": \"2026-09-26T16:00:00Z\",\n  \"updatedAt\": \"2026-09-26T16:00:02Z\"\n}"
+            },
+            {
+              "name": "404 Not Found",
+              "originalRequest": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{accessToken}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/reservations/{{reservationId}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "reservations",
+                    "{{reservationId}}"
+                  ]
+                }
+              },
+              "status": "Not Found",
+              "code": 404,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"code\": \"RESERVATION_NOT_FOUND\",\n  \"message\": \"The requested reservation was not found.\",\n  \"requestId\": \"req-01J8XYZ456\"\n}"
+            }
+          ]
         },
         {
           "name": "Cancel Reservation",
@@ -446,7 +621,52 @@
                 "cancel"
               ]
             }
-          }
+          },
+          "response": [
+            {
+              "name": "200 OK - Cancelled",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{accessToken}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"reason\": \"User requested cancellation\"\n}"
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/reservations/{{reservationId}}/cancel",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "reservations",
+                    "{{reservationId}}",
+                    "cancel"
+                  ]
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"id\": \"7c9e6679-7425-40de-944b-e07fc1f90ae7\",\n  \"userId\": \"user-12345\",\n  \"assetId\": \"550e8400-e29b-41d4-a716-446655440000\",\n  \"quantity\": 4,\n  \"start\": \"2026-09-26T18:00:00Z\",\n  \"end\": \"2026-09-26T22:00:00Z\",\n  \"status\": \"CANCELLED\",\n  \"priceQuoteId\": \"6ba7b810-9dad-11d1-80b4-00c04fd430c8\",\n  \"createdAt\": \"2026-09-26T16:00:00Z\",\n  \"updatedAt\": \"2026-09-26T16:05:00Z\"\n}"
+            }
+          ]
         }
       ]
     },
@@ -486,7 +706,8 @@
                 "allocations"
               ]
             }
-          }
+          },
+          "response": []
         },
         {
           "name": "Get Allocation",
@@ -510,7 +731,8 @@
                 "{{allocationId}}"
               ]
             }
-          }
+          },
+          "response": []
         },
         {
           "name": "Complete Allocation",
@@ -535,7 +757,8 @@
                 "complete"
               ]
             }
-          }
+          },
+          "response": []
         }
       ]
     },
@@ -558,7 +781,8 @@
                 "health"
               ]
             }
-          }
+          },
+          "response": []
         },
         {
           "name": "Platform Metrics",
@@ -582,9 +806,12 @@
                 "metrics"
               ]
             }
-          }
+          },
+          "response": []
         }
       ]
     }
   ]
 }
+
+
