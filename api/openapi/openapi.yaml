@@ -1,12 +1,3 @@
-# Configuration placeholder: api/openapi/openapi.yaml
-
----
-
-# OpenAPI Contracts
-
-## 2. `api/openapi/openapi.yaml`
-
-```yaml
 openapi: 3.1.0
 
 info:
@@ -112,23 +103,31 @@ components:
       required:
         - code
         - message
-        - correlationId
-        - timestamp
+        - requestId
       properties:
         code:
           type: string
-          example: RESERVATION_NOT_AVAILABLE
+          example: CAPACITY_UNAVAILABLE
         message:
           type: string
-          example: The requested asset is no longer available.
-        correlationId:
+          example: The requested asset capacity is no longer available.
+        requestId:
           type: string
-          example: corr-01J8ABC123
-        timestamp:
-          type: string
-          format: date-time
+          example: req-01J8ABC123
         details:
-          type: object
+          type:
+            - array
+            - object
+            - "null"
+          items:
+            type: object
+            properties:
+              field:
+                type: string
+              code:
+                type: string
+              message:
+                type: string
           additionalProperties: true
 
     PageMetadata:
@@ -271,6 +270,7 @@ components:
           format: date-time
         status:
           type: string
+          description: Current reservation lifecycle status (formerly reservationStatus).
           enum:
             - PENDING
             - CONFIRMED

@@ -1,4 +1,3 @@
-# Configuration placeholder: api/openapi/reservations.yaml
 openapi: 3.1.0
 
 info:
@@ -33,9 +32,28 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Reservation"
+              example:
+                id: "7c9e6679-7425-40de-944b-e07fc1f90ae7"
+                userId: "user-12345"
+                assetId: "550e8400-e29b-41d4-a716-446655440000"
+                quantity: 4
+                start: "2026-09-26T18:00:00Z"
+                end: "2026-09-26T22:00:00Z"
+                status: "CONFIRMED"
+                priceQuoteId: "6ba7b810-9dad-11d1-80b4-00c04fd430c8"
+                createdAt: "2026-09-26T16:00:00Z"
+                updatedAt: "2026-09-26T16:00:02Z"
 
         "409":
-          description: Asset is unavailable
+          description: Asset capacity unavailable or conflicting state
+          content:
+            application/json:
+              schema:
+                $ref: "./openapi.yaml#/components/schemas/ErrorResponse"
+              example:
+                code: "CAPACITY_UNAVAILABLE"
+                message: "Requested capacity is not available for the specified time window."
+                requestId: "req-01J8XYZ987"
 
     get:
       tags:
@@ -53,6 +71,11 @@ paths:
           in: query
           schema:
             type: string
+            enum:
+              - PENDING
+              - CONFIRMED
+              - CANCELLED
+              - EXPIRED
 
         - name: page
           in: query
@@ -99,6 +122,14 @@ paths:
 
         "404":
           description: Reservation not found
+          content:
+            application/json:
+              schema:
+                $ref: "./openapi.yaml#/components/schemas/ErrorResponse"
+              example:
+                code: "RESERVATION_NOT_FOUND"
+                message: "The requested reservation was not found."
+                requestId: "req-01J8XYZ456"
 
   /api/v1/reservations/{reservationId}/cancel:
 
@@ -127,7 +158,15 @@ paths:
                 $ref: "#/components/schemas/Reservation"
 
         "409":
-          description: Reservation cannot be cancelled
+          description: Reservation cannot be cancelled in its current status
+          content:
+            application/json:
+              schema:
+                $ref: "./openapi.yaml#/components/schemas/ErrorResponse"
+              example:
+                code: "INVALID_RESERVATION_STATE"
+                message: "Reservation cannot be cancelled in its current status."
+                requestId: "req-01J8XYZ789"
 
 components:
 
@@ -195,6 +234,8 @@ components:
         - start
         - end
         - status
+        - createdAt
+        - updatedAt
       properties:
         id:
           type: string
@@ -206,6 +247,7 @@ components:
           format: uuid
         quantity:
           type: integer
+          minimum: 1
         start:
           type: string
           format: date-time
@@ -214,6 +256,7 @@ components:
           format: date-time
         status:
           type: string
+          description: Current reservation lifecycle status (formerly reservationStatus).
           enum:
             - PENDING
             - CONFIRMED
@@ -231,6 +274,9 @@ components:
 
     ReservationPage:
       type: object
+      required:
+        - content
+        - page
       properties:
         content:
           type: array
@@ -238,12 +284,21 @@ components:
             $ref: "#/components/schemas/Reservation"
         page:
           type: object
+          required:
+            - number
+            - size
+            - totalElements
+            - totalPages
           properties:
             number:
               type: integer
+              minimum: 0
             size:
               type: integer
+              minimum: 1
             totalElements:
               type: integer
+              minimum: 0
             totalPages:
               type: integer
+              minimum: 0
