@@ -1,0 +1,19 @@
+{
+  "eventId": "evt-allocation-001",
+  "eventType": "allocation.created",
+  "eventVersion": 1,
+  "occurredAt": "2026-09-16T10:17:00Z",
+  "producer": "allocation-service",
+  "correlationId": "corr-reservation-001",
+  "payload": {
+    "allocationId": "550e8400-e29b-41d4-a716-446655440200",
+    "reservationId": "550e8400-e29b-41d4-a716-446655440100",
+    "assetId": "550e8400-e29b-41d4-a716-446655440001",
+    "providerId": "550e8400-e29b-41d4-a716-446655440010",
+    "quantity": 2,
+    "resourceId": "550e8400-e29b-41d4-a716-446655440300",
+    "status": "ALLOCATED",
+    "providerReference": "provider-allocation-98765",
+    "createdAt": "2026-09-16T10:17:00Z"
+  }
+}

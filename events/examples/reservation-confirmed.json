@@ -1,0 +1,15 @@
+{
+  "eventId": "evt-reservation-confirmed-001",
+  "eventType": "reservation.confirmed",
+  "eventVersion": 1,
+  "occurredAt": "2026-09-16T10:16:00Z",
+  "producer": "reservation-service",
+  "correlationId": "corr-reservation-001",
+  "payload": {
+    "reservationId": "550e8400-e29b-41d4-a716-446655440100",
+    "userId": "550e8400-e29b-41d4-a716-446655440101",
+    "assetId": "550e8400-e29b-41d4-a716-446655440001",
+    "quantity": 2,
+    "confirmedAt": "2026-09-16T10:16:00Z"
+  }
+}

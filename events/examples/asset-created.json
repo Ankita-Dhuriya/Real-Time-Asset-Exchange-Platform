@@ -1,0 +1,17 @@
+{
+  "eventId": "evt-asset-001",
+  "eventType": "asset.created",
+  "eventVersion": 1,
+  "occurredAt": "2026-09-16T10:00:00Z",
+  "producer": "asset-service",
+  "correlationId": "corr-asset-001",
+  "payload": {
+    "assetId": "550e8400-e29b-41d4-a716-446655440001",
+    "providerId": "550e8400-e29b-41d4-a716-446655440010",
+    "name": "Autonomous Drone Fleet A",
+    "assetType": "DRONE",
+    "description": "Autonomous inspection drone",
+    "status": "ACTIVE",
+    "createdAt": "2026-09-16T10:00:00Z"
+  }
+}
