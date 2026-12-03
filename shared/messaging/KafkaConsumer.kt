@@ -1,6 +1,9 @@
 package com.assetexchange.shared.messaging
 
+import com.assetexchange.shared.events.EventMetadata
 import com.assetexchange.shared.logging.StructuredLogger
+import com.assetexchange.shared.tracing.CorrelationId
+import java.nio.charset.StandardCharsets
 import org.apache.kafka.clients.consumer.ConsumerRecord
 import org.springframework.kafka.annotation.KafkaListener
 import org.springframework.stereotype.Component
@@ -17,8 +20,8 @@ class KafkaConsumer(
         StructuredLogger.get(KafkaConsumer::class.java)
 
     /**
-     * Consumes messages with bounded retry and dead-letter routing on exhaustion
-     * so failed events are never silently dropped.
+     * Consumes messages while preserving correlationId across initial handling,
+     * every retry attempt, and any dead-letter routing.
      */
     @KafkaListener(
         topics = ["\${messaging.default-topic:asset-events}"],
@@ -30,76 +33,84 @@ class KafkaConsumer(
         val topic = record.topic()
         val key = record.key()
         val message = record.value() ?: ""
+        val correlationId = resolveCorrelationId(record, message)
 
-        logger.info(
-            "Kafka event received",
-            mapOf(
-                "topic" to topic,
-                "partition" to record.partition(),
-                "offset" to record.offset(),
-                "key" to (key ?: ""),
-                "payloadSize" to message.length
-            )
-        )
-
-        var attempt = 1
-        while (true) {
-            try {
-                processMessage(message)
-                return
-            } catch (ex: NonRetryableMessageException) {
-                routeToDlqOrThrow(
-                    topic = topic,
-                    key = key,
-                    payload = message,
-                    exception = ex,
-                    attempt = attempt,
-                    nonRetryable = true
+        CorrelationId.withCorrelationId(correlationId) { activeCorrelationId ->
+            logger.info(
+                "Kafka event received",
+                mapOf(
+                    "topic" to topic,
+                    "partition" to record.partition(),
+                    "offset" to record.offset(),
+                    "key" to (key ?: ""),
+                    "correlationId" to activeCorrelationId,
+                    "payloadSize" to message.length
                 )
-                return
-            } catch (ex: Exception) {
-                if (!retryPolicy.canRetry(attempt)) {
+            )
+
+            var attempt = 1
+            while (true) {
+                try {
+                    processMessage(message)
+                    return@withCorrelationId
+                } catch (ex: NonRetryableMessageException) {
                     routeToDlqOrThrow(
                         topic = topic,
                         key = key,
                         payload = message,
+                        correlationId = activeCorrelationId,
                         exception = ex,
                         attempt = attempt,
-                        nonRetryable = false
+                        nonRetryable = true
                     )
-                    return
-                }
+                    return@withCorrelationId
+                } catch (ex: Exception) {
+                    if (!retryPolicy.canRetry(attempt)) {
+                        routeToDlqOrThrow(
+                            topic = topic,
+                            key = key,
+                            payload = message,
+                            correlationId = activeCorrelationId,
+                            exception = ex,
+                            attempt = attempt,
+                            nonRetryable = false
+                        )
+                        return@withCorrelationId
+                    }
 
-                val delayMs = retryPolicy.delayForAttempt(attempt)
-                logger.warn(
-                    "Event processing failed; scheduling retry",
-                    mapOf(
-                        "topic" to topic,
-                        "key" to (key ?: ""),
-                        "attempt" to attempt,
-                        "maxAttempts" to retryPolicy.maxAttempts,
-                        "delayMs" to delayMs,
-                        "errorType" to ex.javaClass.name
-                    ),
-                    ex
-                )
-
-                try {
-                    sleeper(delayMs)
-                } catch (interrupted: InterruptedException) {
-                    Thread.currentThread().interrupt()
-                    routeToDlqOrThrow(
-                        topic = topic,
-                        key = key,
-                        payload = message,
-                        exception = interrupted,
-                        attempt = attempt,
-                        nonRetryable = false
+                    val delayMs = retryPolicy.delayForAttempt(attempt)
+                    logger.warn(
+                        "Event processing failed; scheduling retry with correlation preserved",
+                        mapOf(
+                            "topic" to topic,
+                            "key" to (key ?: ""),
+                            "correlationId" to activeCorrelationId,
+                            "attempt" to attempt,
+                            "maxAttempts" to retryPolicy.maxAttempts,
+                            "delayMs" to delayMs,
+                            "errorType" to ex.javaClass.name
+                        ),
+                        ex
                     )
-                    return
-                }
 
-                attempt++
+                    try {
+                        sleeper(delayMs)
+                    } catch (interrupted: InterruptedException) {
+                        Thread.currentThread().interrupt()
+                        routeToDlqOrThrow(
+                            topic = topic,
+                            key = key,
+                            payload = message,
+                            correlationId = activeCorrelationId,
+                            exception = interrupted,
+                            attempt = attempt,
+                            nonRetryable = false
+                        )
+                        return@withCorrelationId
+                    }
+
+                    attempt++
+                }
             }
         }
     }
@@ -112,10 +123,33 @@ class KafkaConsumer(
         messageHandler(message)
     }
 
+    private fun resolveCorrelationId(
+        record: ConsumerRecord<String, String>,
+        payload: String
+    ): String {
+        val fromHeader = EventMetadata.extractCorrelationId(record.headers())
+        if (fromHeader != null) {
+            return CorrelationId.normalize(fromHeader)
+        }
+
+        val fromPayload = extractCorrelationIdFromPayload(payload)
+        if (fromPayload != null) {
+            return CorrelationId.normalize(fromPayload)
+        }
+
+        return CorrelationId.currentOrGenerate()
+    }
+
+    private fun extractCorrelationIdFromPayload(payload: String): String? {
+        val match = CORRELATION_JSON_REGEX.find(payload) ?: return null
+        return match.groupValues.getOrNull(1)?.takeIf { it.isNotBlank() }
+    }
+
     private fun routeToDlqOrThrow(
         topic: String,
         key: String?,
         payload: String,
+        correlationId: String,
         exception: Throwable,
         attempt: Int,
         nonRetryable: Boolean
@@ -127,6 +161,7 @@ class KafkaConsumer(
                 mapOf(
                     "topic" to topic,
                     "key" to (key ?: ""),
+                    "correlationId" to correlationId,
                     "attempt" to attempt,
                     "nonRetryable" to nonRetryable
                 ),
@@ -151,6 +186,7 @@ class KafkaConsumer(
                 mapOf(
                     "topic" to topic,
                     "key" to (key ?: ""),
+                    "correlationId" to correlationId,
                     "attempt" to attempt,
                     "nonRetryable" to nonRetryable
                 ),
@@ -160,9 +196,9 @@ class KafkaConsumer(
             throw IllegalStateException("DLQ publish failed after $attempt attempts", exception)
         }
     }
-}
 
-class NonRetryableMessageException(
-    message: String,
-    cause: Throwable? = null
-) : RuntimeException(message, cause)
+    companion object {
+        private val CORRELATION_JSON_REGEX =
+            Regex("\"correlationId\"\\s*:\\s*\"([^\"]+)\"")
+    }
+}
