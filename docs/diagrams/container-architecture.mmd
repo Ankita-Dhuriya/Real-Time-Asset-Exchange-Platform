@@ -1,3 +1,6 @@
+### `docs/diagrams/container-architecture.mmd`
+
+```mermaid
 flowchart TB
     User["Customer"]
     Provider["Provider"]
@@ -14,7 +17,7 @@ flowchart TB
     Notification["Notification Service\n:8087"]
     Forecasting["Forecasting / AI Service\n:8088"]
 
-    PostgreSQL[("PostgreSQL\nAuthoritative Data")]
+    PostgreSQL[("PostgreSQL\nAuthoritative State & Outbox")]
     Kafka[("Kafka\nEvent Backbone")]
     Redis[("Redis\nCache / Idempotency")]
     OpenSearch[("OpenSearch\nSearch Projection")]
@@ -32,10 +35,11 @@ flowchart TB
     Gateway --> Allocation
     Gateway --> Pricing
 
+    Identity --> PostgreSQL
     Asset --> PostgreSQL
+    Marketplace --> PostgreSQL
     Reservation --> PostgreSQL
     Allocation --> PostgreSQL
-    Identity --> PostgreSQL
     Pricing --> PostgreSQL
 
     Asset --> Kafka
@@ -53,8 +57,6 @@ flowchart TB
     Reservation --> Redis
 
     Allocation --> Providers
-    Forecasting --> PostgreSQL
-    Forecasting --> Kafka
 
     Notification --> User
     Notification --> Provider
