@@ -1,4 +1,3 @@
-// Kotlin implementation placeholder: services/asset/src/main/kotlin/com/assetexchange/asset/models/Capacity.kt
 package com.assetexchange.asset.models
 
 import java.time.Instant
@@ -23,6 +22,14 @@ data class Capacity(
 
         require(reserved >= 0) {
             "reserved capacity cannot be negative"
+        }
+
+        require(reserved <= total) {
+            "reserved capacity cannot exceed total capacity"
+        }
+
+        require(available <= Long.MAX_VALUE - reserved) {
+            "available and reserved capacity overflow"
         }
 
         require(available + reserved <= total) {

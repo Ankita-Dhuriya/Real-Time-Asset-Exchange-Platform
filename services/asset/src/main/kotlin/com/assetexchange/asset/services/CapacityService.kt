@@ -1,5 +1,3 @@
-// Kotlin implementation placeholder: services/asset/src/main/kotlin/com/assetexchange/asset/services/CapacityService.kt
-
 package com.assetexchange.asset.services
 
 import com.assetexchange.asset.events.CapacityUpdatedEvent
@@ -35,15 +33,17 @@ class CapacityService(
 
         assetService.getAsset(assetId)
 
-        require(total >= 0) {
-            "total capacity cannot be negative"
-        }
+        validateBoundaries(
+            total = total,
+            available = total,
+            reserved = 0L
+        )
 
         val capacity = Capacity(
             assetId = assetId,
             total = total,
             available = total,
-            reserved = 0
+            reserved = 0L
         )
 
         return capacityRepository.save(capacity)
@@ -57,6 +57,12 @@ class CapacityService(
     ): Capacity {
 
         assetService.getAsset(assetId)
+
+        validateBoundaries(
+            total = total,
+            available = available,
+            reserved = reserved
+        )
 
         val capacity = Capacity(
             assetId = assetId,
@@ -84,11 +90,24 @@ class CapacityService(
             "insufficient available capacity"
         }
 
+        require(amount <= Long.MAX_VALUE - current.reserved) {
+            "reserved capacity overflow"
+        }
+
+        val nextAvailable = current.available - amount
+        val nextReserved = current.reserved + amount
+
+        validateBoundaries(
+            total = current.total,
+            available = nextAvailable,
+            reserved = nextReserved
+        )
+
         return updateCapacity(
             assetId = assetId,
             total = current.total,
-            available = current.available - amount,
-            reserved = current.reserved + amount
+            available = nextAvailable,
+            reserved = nextReserved
         )
     }
 
@@ -107,11 +126,24 @@ class CapacityService(
             "cannot release more than reserved capacity"
         }
 
+        require(amount <= Long.MAX_VALUE - current.available) {
+            "available capacity overflow"
+        }
+
+        val nextAvailable = current.available + amount
+        val nextReserved = current.reserved - amount
+
+        validateBoundaries(
+            total = current.total,
+            available = nextAvailable,
+            reserved = nextReserved
+        )
+
         return updateCapacity(
             assetId = assetId,
             total = current.total,
-            available = current.available + amount,
-            reserved = current.reserved - amount
+            available = nextAvailable,
+            reserved = nextReserved
         )
     }
 
@@ -121,5 +153,30 @@ class CapacityService(
         return CapacityUpdatedEvent.from(
             getCapacity(assetId)
         )
+    }
+
+    private fun validateBoundaries(
+        total: Long,
+        available: Long,
+        reserved: Long
+    ) {
+        require(total >= 0) {
+            "capacity cannot be negative"
+        }
+        require(available >= 0) {
+            "available capacity cannot be negative"
+        }
+        require(reserved >= 0) {
+            "reserved capacity cannot be negative"
+        }
+        require(reserved <= total) {
+            "reserved capacity cannot exceed total capacity"
+        }
+        require(available <= Long.MAX_VALUE - reserved) {
+            "available and reserved capacity overflow"
+        }
+        require(available + reserved <= total) {
+            "available + reserved cannot exceed total capacity"
+        }
     }
 }

@@ -1,5 +1,3 @@
-// Kotlin implementation placeholder: services/asset/src/test/kotlin/CapacityServiceTest.kt
-
 package com.assetexchange.asset
 
 import com.assetexchange.asset.models.AssetType
@@ -173,6 +171,61 @@ class CapacityServiceTest {
                 total = 100,
                 available = 80,
                 reserved = 30
+            )
+        }
+    }
+
+    @Test
+    fun `rejects negative total capacity`() {
+        val asset =
+            assetService.createAsset(
+                providerId = "provider-1",
+                name = "GPU Cluster",
+                type = AssetType.GPU_CLUSTER
+            )
+
+        assertFailsWith<IllegalArgumentException> {
+            capacityService.initializeCapacity(
+                asset.id,
+                -1
+            )
+        }
+    }
+
+    @Test
+    fun `rejects reserved exceeding total capacity`() {
+        val asset =
+            assetService.createAsset(
+                providerId = "provider-1",
+                name = "GPU Cluster",
+                type = AssetType.GPU_CLUSTER
+            )
+
+        assertFailsWith<IllegalArgumentException> {
+            capacityService.updateCapacity(
+                assetId = asset.id,
+                total = 50,
+                available = 0,
+                reserved = 60
+            )
+        }
+    }
+
+    @Test
+    fun `rejects negative available capacity`() {
+        val asset =
+            assetService.createAsset(
+                providerId = "provider-1",
+                name = "GPU Cluster",
+                type = AssetType.GPU_CLUSTER
+            )
+
+        assertFailsWith<IllegalArgumentException> {
+            capacityService.updateCapacity(
+                assetId = asset.id,
+                total = 50,
+                available = -5,
+                reserved = 10
             )
         }
     }
