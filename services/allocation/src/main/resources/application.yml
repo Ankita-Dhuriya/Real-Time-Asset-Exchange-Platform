@@ -1,0 +1,27 @@
+# Configuration placeholder: services/allocation/src/main/resources/application.yml
+server:
+  port: 8085
+
+spring:
+  application:
+    name: allocation-service
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics,prometheus
+
+  endpoint:
+    health:
+      show-details: when_authorized
+
+allocation:
+  reconciliation:
+    enabled: ${ALLOCATION_RECONCILIATION_ENABLED:true}
+    interval-ms: ${ALLOCATION_RECONCILIATION_INTERVAL_MS:30000}
+
+logging:
+  level:
+    root: INFO
+    com.assetexchange.allocation: INFO
