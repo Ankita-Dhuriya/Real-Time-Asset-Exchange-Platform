@@ -1,5 +1,3 @@
-// Kotlin implementation placeholder: services/asset/src/test/kotlin/AvailabilityServiceTest.kt
-
 package com.assetexchange.asset
 
 import com.assetexchange.asset.models.AssetType
@@ -206,4 +204,51 @@ class AvailabilityServiceTest {
             windows.size
         )
     }
+
+    @Test
+    fun `rejects stale update arriving after newer update`() {
+        val asset =
+            assetService.createAsset(
+                providerId = "provider-1",
+                name = "Drone A",
+                type = AssetType.DRONE
+            )
+
+        val initial =
+            availabilityService.addAvailability(
+                assetId = asset.id,
+                start = Instant.parse("2026-09-26T09:00:00Z"),
+                end = Instant.parse("2026-09-26T12:00:00Z"),
+                updatedAt = Instant.parse("2026-09-26T08:00:00Z")
+            )
+
+        val updateB =
+            availabilityService.updateAvailability(
+                availabilityId = initial.id,
+                start = Instant.parse("2026-09-26T10:00:00Z"),
+                end = Instant.parse("2026-09-26T14:00:00Z"),
+                expectedVersion = initial.version,
+                updateTimestamp = Instant.parse("2026-09-26T08:05:00Z")
+            )
+
+        // Late Update A tries to overwrite with old version/timestamp
+        assertFailsWith<IllegalStateException> {
+            availabilityService.updateAvailability(
+                availabilityId = initial.id,
+                start = Instant.parse("2026-09-26T09:00:00Z"),
+                end = Instant.parse("2026-09-26T13:00:00Z"),
+                expectedVersion = initial.version,
+                updateTimestamp = Instant.parse("2026-09-26T08:01:00Z")
+            )
+        }
+
+        val current =
+            availabilityService.getAvailability(asset.id).single()
+
+        assertEquals(updateB.version, current.version)
+        assertEquals(updateB.start, current.start)
+        assertEquals(updateB.end, current.end)
+        assertEquals(updateB.updatedAt, current.updatedAt)
+    }
 }
+```[cite: 20, 21, 22, 23]

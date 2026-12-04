@@ -1,5 +1,3 @@
-// Kotlin implementation placeholder: services/asset/src/main/kotlin/com/assetexchange/asset/repositories/AvailabilityRepository.kt
-
 package com.assetexchange.asset.repositories
 
 import com.assetexchange.asset.models.Availability
@@ -19,6 +17,37 @@ class AvailabilityRepository {
     ): Availability {
         availability[item.id] = item
         return item
+    }
+
+    /**
+     * Atomically saves [item] only if no newer version or later timestamp
+     * is already stored for [item.id]. Returns null when rejected as stale.
+     */
+    fun saveIfNotStale(
+        item: Availability
+    ): Availability? {
+        var accepted: Availability? = null
+
+        availability.compute(item.id) { _, current ->
+            if (current == null) {
+                accepted = item
+                item
+            } else if (item.isStaleComparedTo(current)) {
+                accepted = null
+                current
+            } else if (item.version == current.version && item.updatedAt == current.updatedAt) {
+                val bumped = item.copy(version = current.version + 1L)
+                accepted = bumped
+                bumped
+            } else {
+                val normalizedVersion = maxOf(item.version, current.version + 1L)
+                val updated = item.copy(version = normalizedVersion)
+                accepted = updated
+                updated
+            }
+        }
+
+        return accepted
     }
 
     fun findById(
