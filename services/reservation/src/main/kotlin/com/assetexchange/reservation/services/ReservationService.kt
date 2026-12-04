@@ -1,5 +1,3 @@
-// Kotlin implementation placeholder: services/reservation/src/main/kotlin/com/assetexchange/reservation/services/ReservationService.kt
-
 package com.assetexchange.reservation.services
 
 import com.assetexchange.reservation.events.ReservationConfirmedEvent
@@ -11,7 +9,6 @@ import com.assetexchange.reservation.repositories.IdempotencyRepository
 import com.assetexchange.reservation.repositories.ReservationRepository
 import org.springframework.stereotype.Service
 import java.time.Clock
-import java.time.Duration
 import java.time.Instant
 import java.util.UUID
 
@@ -54,27 +51,33 @@ class ReservationService(
             "Reservation quantity must be greater than zero"
         }
 
-        idempotencyRepository.find(idempotencyKey)?.let {
-            return reservationRepository.findById(it)
-                ?: throw IllegalStateException(
-                    "Idempotency record references missing reservation"
-                )
-        }
+        val normalizedKey = idempotencyKey.trim()
+        val fingerprint = buildFingerprint(
+            userId = userId,
+            assetId = assetId,
+            start = start,
+            end = end,
+            quantity = quantity
+        )
+        val now = Instant.now(clock)
+
+        resolveExistingReservation(
+            key = normalizedKey,
+            fingerprint = fingerprint,
+            now = now
+        )?.let { return it }
 
         return capacityLockRepository.withLock(assetId) {
 
             /*
-             * Re-check idempotency inside the lock.
-             *
-             * This closes the race where two requests with the same
-             * idempotency key arrive simultaneously.
+             * Re-check idempotency inside the lock so concurrent retries
+             * with the same Idempotency-Key return the single reservation.
              */
-            idempotencyRepository.find(idempotencyKey)?.let {
-                return@withLock reservationRepository.findById(it)
-                    ?: throw IllegalStateException(
-                        "Idempotency record references missing reservation"
-                    )
-            }
+            resolveExistingReservation(
+                key = normalizedKey,
+                fingerprint = fingerprint,
+                now = now
+            )?.let { return@withLock it }
 
             val currentCapacity =
                 reservationRepository.getAvailableCapacity(assetId)
@@ -89,8 +92,6 @@ class ReservationService(
                 assetId = assetId,
                 quantity = quantity
             )
-
-            val now = Instant.now(clock)
 
             val reservation = Reservation(
                 id = UUID.randomUUID().toString(),
@@ -108,16 +109,62 @@ class ReservationService(
 
             reservationRepository.save(reservation)
 
-            idempotencyRepository.save(
-                key = idempotencyKey,
-                reservationId = reservation.id
+            val storedRecord = idempotencyRepository.saveIfAbsent(
+                key = normalizedKey,
+                reservationId = reservation.id,
+                requestFingerprint = fingerprint,
+                expiresAt = now.plus(config.idempotencyTtl)
             )
+
+            if (storedRecord.reservationId != reservation.id) {
+                reservationRepository.increaseCapacity(
+                    assetId = assetId,
+                    quantity = quantity
+                )
+                reservationRepository.deleteById(reservation.id)
+                return@withLock reservationRepository.findById(storedRecord.reservationId)
+                    ?: throw IllegalStateException(
+                        "Idempotency record references missing reservation"
+                    )
+            }
 
             ReservationCreatedEvent.from(reservation)
 
             reservation
         }
     }
+
+    private fun resolveExistingReservation(
+        key: String,
+        fingerprint: String,
+        now: Instant
+    ): Reservation? {
+        val record = idempotencyRepository.findRecord(key) ?: return null
+
+        if (record.expiresAt != null && now.isAfter(record.expiresAt)) {
+            idempotencyRepository.delete(key)
+            return null
+        }
+
+        if (record.requestFingerprint != null && record.requestFingerprint != fingerprint) {
+            throw IllegalStateException(
+                "Idempotency key '$key' was already used with different reservation parameters"
+            )
+        }
+
+        return reservationRepository.findById(record.reservationId)
+            ?: throw IllegalStateException(
+                "Idempotency record references missing reservation"
+            )
+    }
+
+    private fun buildFingerprint(
+        userId: String,
+        assetId: String,
+        start: Instant,
+        end: Instant,
+        quantity: Int
+    ): String = "$userId|$assetId|$start|$end|$quantity"
 
     fun getReservation(reservationId: String): Reservation {
         return reservationRepository.findById(reservationId)

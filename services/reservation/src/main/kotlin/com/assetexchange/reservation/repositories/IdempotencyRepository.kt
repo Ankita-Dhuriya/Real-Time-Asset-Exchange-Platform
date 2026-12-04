@@ -1,5 +1,3 @@
-// Kotlin implementation placeholder: services/reservation/src/main/kotlin/com/assetexchange/reservation/repositories/IdempotencyRepository.kt
-
 package com.assetexchange.reservation.repositories
 
 import org.springframework.stereotype.Repository
@@ -16,17 +14,41 @@ class IdempotencyRepository {
         return records[key]?.reservationId
     }
 
+    fun findRecord(key: String): IdempotencyRecord? {
+        return records[key]
+    }
+
     fun save(
         key: String,
-        reservationId: String
+        reservationId: String,
+        requestFingerprint: String? = null,
+        expiresAt: Instant? = null
     ) {
-        records.putIfAbsent(
-            key,
-            IdempotencyRecord(
-                reservationId = reservationId,
-                createdAt = Instant.now()
-            )
+        saveIfAbsent(
+            key = key,
+            reservationId = reservationId,
+            requestFingerprint = requestFingerprint,
+            expiresAt = expiresAt
         )
+    }
+
+    /**
+     * Atomically stores [reservationId] for [key] if absent and returns the
+     * winning [IdempotencyRecord] (either newly inserted or already present).
+     */
+    fun saveIfAbsent(
+        key: String,
+        reservationId: String,
+        requestFingerprint: String? = null,
+        expiresAt: Instant? = null
+    ): IdempotencyRecord {
+        val candidate = IdempotencyRecord(
+            reservationId = reservationId,
+            createdAt = Instant.now(),
+            requestFingerprint = requestFingerprint,
+            expiresAt = expiresAt
+        )
+        return records.putIfAbsent(key, candidate) ?: candidate
     }
 
     fun delete(key: String) {
@@ -39,6 +61,8 @@ class IdempotencyRepository {
 
     data class IdempotencyRecord(
         val reservationId: String,
-        val createdAt: Instant
+        val createdAt: Instant,
+        val requestFingerprint: String? = null,
+        val expiresAt: Instant? = null
     )
 }

@@ -1,4 +1,3 @@
-// Kotlin implementation placeholder: shared/idempotency/IdempotencyService.kt
 package com.assetexchange.shared.idempotency
 
 import com.assetexchange.shared.errors.ApiException
@@ -24,11 +23,11 @@ class IdempotencyService(
         }
 
         val requestHash = hash(requestBody)
+        val now = Instant.now(clock)
 
         val existing = repository.find(key, scope)
 
         if (existing != null) {
-
             if (existing.requestHash != requestHash) {
                 throw ApiException(
                     ErrorCode.IDEMPOTENCY_CONFLICT,
@@ -38,7 +37,7 @@ class IdempotencyService(
 
             if (
                 existing.expiresAt != null &&
-                Instant.now(clock).isAfter(existing.expiresAt)
+                now.isAfter(existing.expiresAt)
             ) {
                 repository.delete(key, scope)
             } else {
@@ -50,10 +49,24 @@ class IdempotencyService(
             key = key,
             scope = scope,
             requestHash = requestHash,
-            createdAt = Instant.now(clock)
+            status = IdempotencyStatus.IN_PROGRESS,
+            createdAt = now
         )
 
-        return repository.saveIfAbsent(record)
+        val stored = repository.saveIfAbsent(record)
+        if (stored.requestHash != requestHash) {
+            throw ApiException(
+                ErrorCode.IDEMPOTENCY_CONFLICT,
+                "Idempotency key was previously used with a different request"
+            )
+        }
+
+        if (stored.expiresAt != null && now.isAfter(stored.expiresAt)) {
+            repository.delete(key, scope)
+            return repository.saveIfAbsent(record)
+        }
+
+        return stored
     }
 
     fun complete(
@@ -72,15 +85,15 @@ class IdempotencyService(
                 "Idempotency operation was not initialized"
             )
 
+        val completedAt = Instant.now(clock)
         val completed = existing.copy(
             status = IdempotencyStatus.COMPLETED,
             responseStatus = responseStatus,
             responseBody = responseBody,
             resourceType = resourceType,
             resourceId = resourceId,
-            completedAt = Instant.now(clock),
-            expiresAt = Instant.now(clock)
-                .plusSeconds(ttlSeconds)
+            completedAt = completedAt,
+            expiresAt = completedAt.plusSeconds(ttlSeconds)
         )
 
         return repository.save(completed)
