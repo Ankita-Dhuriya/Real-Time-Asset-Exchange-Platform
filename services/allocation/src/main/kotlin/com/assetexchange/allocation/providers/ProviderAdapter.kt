@@ -1,4 +1,3 @@
-// Kotlin implementation placeholder: services/allocation/src/main/kotlin/com/assetexchange/allocation/providers/ProviderAdapter.kt
 package com.assetexchange.allocation.providers
 
 interface ProviderAdapter {
@@ -6,7 +5,8 @@ interface ProviderAdapter {
     fun allocate(
         providerId: String,
         resourceId: String,
-        quantity: Int
+        quantity: Int,
+        idempotencyKey: String? = null
     ): ProviderAllocationResult
 
     fun getAllocationStatus(
@@ -25,3 +25,15 @@ enum class ProviderAllocationState {
     FAILED,
     UNKNOWN
 }
+
+class ProviderTimeoutException(
+    message: String,
+    val providerReference: String? = null,
+    cause: Throwable? = null
+) : RuntimeException(message, cause)
+
+class ProviderTransientException(
+    message: String,
+    val providerReference: String? = null,
+    cause: Throwable? = null
+) : RuntimeException(message, cause)

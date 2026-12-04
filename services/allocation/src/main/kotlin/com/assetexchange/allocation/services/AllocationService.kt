@@ -1,4 +1,3 @@
-// Kotlin implementation placeholder: services/allocation/src/main/kotlin/com/assetexchange/allocation/services/AllocationService.kt
 package com.assetexchange.allocation.services
 
 import com.assetexchange.allocation.events.AllocationCompletedEvent
@@ -6,6 +5,10 @@ import com.assetexchange.allocation.events.AllocationCreatedEvent
 import com.assetexchange.allocation.models.Allocation
 import com.assetexchange.allocation.models.AllocationStatus
 import com.assetexchange.allocation.providers.ProviderAdapter
+import com.assetexchange.allocation.providers.ProviderAllocationResult
+import com.assetexchange.allocation.providers.ProviderAllocationState
+import com.assetexchange.allocation.providers.ProviderTimeoutException
+import com.assetexchange.allocation.providers.ProviderTransientException
 import com.assetexchange.allocation.repositories.AllocationRepository
 import org.springframework.stereotype.Service
 import java.time.Clock
@@ -17,8 +20,16 @@ class AllocationService(
     private val repository: AllocationRepository,
     private val resourceMatcher: ResourceMatcher,
     private val providerAdapter: ProviderAdapter,
-    private val clock: Clock = Clock.systemUTC()
+    private val clock: Clock = Clock.systemUTC(),
+    private val maxAttempts: Int = 3,
+    private val retryDelayMs: Long = 50L,
+    private val sleeper: (Long) -> Unit = { delayMs -> Thread.sleep(delayMs) }
 ) {
+
+    init {
+        require(maxAttempts >= 1) { "maxAttempts must be >= 1" }
+        require(retryDelayMs >= 0L) { "retryDelayMs must be >= 0" }
+    }
 
     fun allocate(
         reservationId: String,
@@ -43,9 +54,11 @@ class AllocationService(
         )
 
         val now = Instant.now(clock)
+        val allocationId = UUID.randomUUID().toString()
+        val idempotencyKey = "alloc-$reservationId"
 
         val pending = Allocation(
-            id = UUID.randomUUID().toString(),
+            id = allocationId,
             reservationId = reservationId,
             assetId = assetId,
             providerId = providerId,
@@ -60,39 +73,138 @@ class AllocationService(
 
         repository.save(pending)
 
-        return try {
+        var attempt = 1
+        var lastReference: String? = null
+        var lastException: Exception? = null
 
-            val providerResult =
-                providerAdapter.allocate(
-                    providerId = providerId,
-                    resourceId = resource.resourceId,
-                    quantity = quantity
+        while (attempt <= maxAttempts) {
+            try {
+                val providerResult: ProviderAllocationResult =
+                    providerAdapter.allocate(
+                        providerId = providerId,
+                        resourceId = resource.resourceId,
+                        quantity = quantity,
+                        idempotencyKey = idempotencyKey
+                    )
+
+                val allocated = pending.copy(
+                    status = AllocationStatus.ALLOCATED,
+                    providerReference = providerResult.providerReference,
+                    failureReason = null,
+                    updatedAt = Instant.now(clock)
                 )
 
-            val allocated = pending.copy(
-                status = AllocationStatus.ALLOCATED,
-                providerReference = providerResult.providerReference,
-                updatedAt = Instant.now(clock)
-            )
+                repository.save(allocated)
+                AllocationCreatedEvent.from(allocated)
+                return allocated
+            } catch (timeout: ProviderTimeoutException) {
+                lastException = timeout
+                timeout.providerReference?.let { lastReference = it }
 
-            repository.save(allocated)
+                if (attempt < maxAttempts) {
+                    sleepBeforeRetry(attempt)
+                    attempt++
+                    continue
+                }
+            } catch (transient: ProviderTransientException) {
+                lastException = transient
+                transient.providerReference?.let { lastReference = it }
 
-            AllocationCreatedEvent.from(allocated)
+                if (attempt < maxAttempts) {
+                    sleepBeforeRetry(attempt)
+                    attempt++
+                    continue
+                }
+            } catch (exception: Exception) {
+                val failed = pending.copy(
+                    status = AllocationStatus.FAILED,
+                    failureReason = exception.message ?: "Provider allocation failed",
+                    updatedAt = Instant.now(clock)
+                )
+                repository.save(failed)
+                return failed
+            }
+        }
 
-            allocated
+        return reconcileAfterRetries(
+            pending = pending,
+            providerId = providerId,
+            providerReference = lastReference,
+            lastException = lastException
+        )
+    }
 
-        } catch (exception: Exception) {
+    private fun reconcileAfterRetries(
+        pending: Allocation,
+        providerId: String,
+        providerReference: String?,
+        lastException: Exception?
+    ): Allocation {
+        val candidateReference = providerReference ?: pending.providerReference
+        if (candidateReference != null) {
+            val remoteState = runCatching {
+                providerAdapter.getAllocationStatus(
+                    providerId = providerId,
+                    providerReference = candidateReference
+                )
+            }.getOrDefault(ProviderAllocationState.UNKNOWN)
 
-            val failed = pending.copy(
-                status = AllocationStatus.FAILED,
-                failureReason = exception.message
-                    ?: "Provider allocation failed",
-                updatedAt = Instant.now(clock)
-            )
+            when (remoteState) {
+                ProviderAllocationState.ALLOCATED,
+                ProviderAllocationState.COMPLETED -> {
+                    val reconciled = pending.copy(
+                        status = AllocationStatus.ALLOCATED,
+                        providerReference = candidateReference,
+                        failureReason = null,
+                        updatedAt = Instant.now(clock)
+                    )
+                    repository.save(reconciled)
+                    AllocationCreatedEvent.from(reconciled)
+                    return reconciled
+                }
 
-            repository.save(failed)
+                ProviderAllocationState.FAILED -> {
+                    val failed = pending.copy(
+                        status = AllocationStatus.FAILED,
+                        providerReference = candidateReference,
+                        failureReason = lastException?.message
+                            ?: "Provider reported allocation failed during reconciliation",
+                        updatedAt = Instant.now(clock)
+                    )
+                    repository.save(failed)
+                    return failed
+                }
 
-            failed
+                ProviderAllocationState.UNKNOWN -> {
+                    // Fall through to mark failed after exhausting retries and reconciliation.
+                }
+            }
+        }
+
+        val failed = pending.copy(
+            status = AllocationStatus.FAILED,
+            providerReference = candidateReference,
+            failureReason = lastException?.message
+                ?: "Provider allocation timed out after retries",
+            updatedAt = Instant.now(clock)
+        )
+
+        repository.save(failed)
+        return failed
+    }
+
+    private fun sleepBeforeRetry(attempt: Int) {
+        val backoff = retryDelayMs * attempt
+        if (backoff > 0L) {
+            try {
+                sleeper(backoff)
+            } catch (interrupted: InterruptedException) {
+                Thread.currentThread().interrupt()
+                throw ProviderTimeoutException(
+                    message = "Interrupted while waiting to retry provider allocation",
+                    cause = interrupted
+                )
+            }
         }
     }
 
