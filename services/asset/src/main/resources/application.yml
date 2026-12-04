@@ -1,0 +1,33 @@
+# Configuration placeholder: services/asset/src/main/resources/application.yml
+
+server:
+  port: ${ASSET_PORT:8082}
+
+spring:
+  application:
+    name: asset-exchange-asset
+
+asset:
+  database:
+    enabled: ${ASSET_DATABASE_ENABLED:false}
+    url: ${ASSET_DATABASE_URL:}
+    username: ${ASSET_DATABASE_USERNAME:}
+    password: ${ASSET_DATABASE_PASSWORD:}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include:
+          - health
+          - info
+
+  endpoint:
+    health:
+      probes:
+        enabled: true
+
+logging:
+  level:
+    root: INFO
+    com.assetexchange.asset: INFO

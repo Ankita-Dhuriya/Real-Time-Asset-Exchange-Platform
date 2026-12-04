@@ -1,0 +1,209 @@
+// Kotlin implementation placeholder: services/asset/src/test/kotlin/AvailabilityServiceTest.kt
+
+package com.assetexchange.asset
+
+import com.assetexchange.asset.models.AssetType
+import com.assetexchange.asset.repositories.AssetRepository
+import com.assetexchange.asset.repositories.AvailabilityRepository
+import com.assetexchange.asset.services.AssetService
+import com.assetexchange.asset.services.AvailabilityService
+import org.junit.jupiter.api.BeforeEach
+import org.junit.jupiter.api.Test
+import java.time.Instant
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
+import kotlin.test.assertFailsWith
+
+class AvailabilityServiceTest {
+
+    private lateinit var assetService:
+        AssetService
+
+    private lateinit var availabilityService:
+        AvailabilityService
+
+    @BeforeEach
+    fun setUp() {
+        assetService =
+            AssetService(
+                AssetRepository()
+            )
+
+        availabilityService =
+            AvailabilityService(
+                AvailabilityRepository(),
+                assetService
+            )
+    }
+
+    @Test
+    fun `adds availability window`() {
+        val asset =
+            assetService.createAsset(
+                providerId = "provider-1",
+                name = "Drone A",
+                type = AssetType.DRONE
+            )
+
+        val start =
+            Instant.parse(
+                "2026-09-26T09:00:00Z"
+            )
+
+        val end =
+            Instant.parse(
+                "2026-09-26T18:00:00Z"
+            )
+
+        val availability =
+            availabilityService.addAvailability(
+                asset.id,
+                start,
+                end
+            )
+
+        assertEquals(
+            asset.id,
+            availability.assetId
+        )
+
+        assertEquals(
+            start,
+            availability.start
+        )
+
+        assertEquals(
+            end,
+            availability.end
+        )
+    }
+
+    @Test
+    fun `detects matching availability`() {
+        val asset =
+            assetService.createAsset(
+                providerId = "provider-1",
+                name = "Drone A",
+                type = AssetType.DRONE
+            )
+
+        availabilityService.addAvailability(
+            asset.id,
+            Instant.parse(
+                "2026-09-26T09:00:00Z"
+            ),
+            Instant.parse(
+                "2026-09-26T18:00:00Z"
+            )
+        )
+
+        val result =
+            availabilityService.isAvailable(
+                asset.id,
+                Instant.parse(
+                    "2026-09-26T10:00:00Z"
+                ),
+                Instant.parse(
+                    "2026-09-26T12:00:00Z"
+                )
+            )
+
+        assertTrue(result)
+    }
+
+    @Test
+    fun `returns false when no availability exists`() {
+        val asset =
+            assetService.createAsset(
+                providerId = "provider-1",
+                name = "Drone A",
+                type = AssetType.DRONE
+            )
+
+        val result =
+            availabilityService.isAvailable(
+                asset.id,
+                Instant.parse(
+                    "2026-09-26T10:00:00Z"
+                ),
+                Instant.parse(
+                    "2026-09-26T12:00:00Z"
+                )
+            )
+
+        assertFalse(result)
+    }
+
+    @Test
+    fun `rejects overlapping windows`() {
+        val asset =
+            assetService.createAsset(
+                providerId = "provider-1",
+                name = "Drone A",
+                type = AssetType.DRONE
+            )
+
+        availabilityService.addAvailability(
+            asset.id,
+            Instant.parse(
+                "2026-09-26T09:00:00Z"
+            ),
+            Instant.parse(
+                "2026-09-26T18:00:00Z"
+            )
+        )
+
+        assertFailsWith<IllegalArgumentException> {
+            availabilityService.addAvailability(
+                asset.id,
+                Instant.parse(
+                    "2026-09-26T12:00:00Z"
+                ),
+                Instant.parse(
+                    "2026-09-26T20:00:00Z"
+                )
+            )
+        }
+    }
+
+    @Test
+    fun `lists availability windows`() {
+        val asset =
+            assetService.createAsset(
+                providerId = "provider-1",
+                name = "Drone A",
+                type = AssetType.DRONE
+            )
+
+        availabilityService.addAvailability(
+            asset.id,
+            Instant.parse(
+                "2026-09-26T09:00:00Z"
+            ),
+            Instant.parse(
+                "2026-09-26T12:00:00Z"
+            )
+        )
+
+        availabilityService.addAvailability(
+            asset.id,
+            Instant.parse(
+                "2026-09-27T09:00:00Z"
+            ),
+            Instant.parse(
+                "2026-09-27T12:00:00Z"
+            )
+        )
+
+        val windows =
+            availabilityService.getAvailability(
+                asset.id
+            )
+
+        assertEquals(
+            2,
+            windows.size
+        )
+    }
+}
