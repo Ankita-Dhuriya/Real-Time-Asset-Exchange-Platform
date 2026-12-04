@@ -1,0 +1,49 @@
+# Configuration placeholder: services/marketplace/src/main/resources/application.yml
+
+server:
+  port: 8083
+
+spring:
+  application:
+    name: marketplace-service
+
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6379}
+      database: ${REDIS_DATABASE:0}
+      timeout: ${REDIS_TIMEOUT:2s}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics,prometheus
+
+  endpoint:
+    health:
+      show-details: when_authorized
+
+marketplace:
+
+  opensearch:
+    enabled: ${OPENSEARCH_ENABLED:false}
+    endpoint: ${OPENSEARCH_ENDPOINT:http://localhost:9200}
+    index-name: ${OPENSEARCH_INDEX:asset-search}
+    username: ${OPENSEARCH_USERNAME:}
+    password: ${OPENSEARCH_PASSWORD:}
+    connection-timeout-ms: ${OPENSEARCH_CONNECTION_TIMEOUT_MS:2000}
+    read-timeout-ms: ${OPENSEARCH_READ_TIMEOUT_MS:5000}
+
+  redis:
+    enabled: ${REDIS_ENABLED:false}
+    host: ${REDIS_HOST:localhost}
+    port: ${REDIS_PORT:6379}
+    database: ${REDIS_DATABASE:0}
+    ttl-seconds: ${REDIS_TTL_SECONDS:60}
+    key-prefix: ${REDIS_KEY_PREFIX:marketplace:}
+
+logging:
+  level:
+    root: INFO
+    com.assetexchange.marketplace: INFO
