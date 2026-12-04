@@ -1,5 +1,3 @@
-// Kotlin implementation placeholder: services/reservation/src/main/kotlin/com/assetexchange/reservation/services/ReservationExpirationService.kt
-
 package com.assetexchange.reservation.services
 
 import com.assetexchange.reservation.models.Reservation
@@ -8,6 +6,8 @@ import com.assetexchange.reservation.repositories.ReservationRepository
 import org.springframework.stereotype.Service
 import java.time.Clock
 import java.time.Instant
+import java.util.UUID
+import java.util.concurrent.atomic.AtomicInteger
 
 @Service
 class ReservationExpirationService(
@@ -17,58 +17,71 @@ class ReservationExpirationService(
 ) {
 
     fun expirePendingReservations(): Int {
-
         val now = Instant.now(clock)
-
-        val expiredCandidates =
-            reservationRepository.findPendingExpiringBefore(now)
-
-        var count = 0
+        val expiredCandidates = reservationRepository.findPendingExpiringBefore(now)
+        val expiredCount = AtomicInteger(0)
 
         expiredCandidates.forEach { candidate ->
-
-            reservationRepository.withReservationLock(
-                candidate.id
-            ) {
-
-                val current =
-                    reservationRepository.findById(candidate.id)
-                        ?: return@withReservationLock
-
-                /*
-                 * Another thread may have confirmed/cancelled the
-                 * reservation while the scheduler was processing it.
-                 */
-                if (
-                    current.status != ReservationStatus.PENDING ||
-                    current.expiresAt.isAfter(now)
-                ) {
-                    return@withReservationLock
-                }
-
-                stateMachine.validateTransition(
-                    current.status,
-                    ReservationStatus.EXPIRED
-                )
-
-                reservationRepository.increaseCapacity(
-                    assetId = current.assetId,
-                    quantity = current.quantity
-                )
-
-                reservationRepository.save(
-                    current.copy(
-                        status = ReservationStatus.EXPIRED,
-                        updatedAt = now,
-                        version = current.version + 1
-                    )
-                )
-
-                count++
+            if (expireReservation(candidate.id, now)) {
+                expiredCount.incrementAndGet()
             }
         }
 
-        return count
+        return expiredCount.get()
+    }
+
+    /**
+     * Atomically transitions a single reservation from PENDING to EXPIRED if it is
+     * still PENDING and its expiration deadline has been reached at [atTime].
+     * Returns true if expired by this call, or false if already confirmed/cancelled/expired
+     * or not yet expired.
+     */
+    fun expireReservation(
+        reservationId: UUID,
+        atTime: Instant = Instant.now(clock)
+    ): Boolean {
+        var transitioned = false
+
+        reservationRepository.withReservationLock(reservationId) {
+            val current = reservationRepository.findById(reservationId)
+                ?: return@withReservationLock
+
+            if (current.status != ReservationStatus.PENDING) {
+                return@withReservationLock
+            }
+
+            if (current.expiresAt.isAfter(atTime)) {
+                return@withReservationLock
+            }
+
+            stateMachine.validateTransition(
+                current.status,
+                ReservationStatus.EXPIRED
+            )
+
+            val expectedVersion = current.version
+            val latest = reservationRepository.findById(reservationId)
+                ?: return@withReservationLock
+
+            if (latest.status != ReservationStatus.PENDING || latest.version != expectedVersion) {
+                return@withReservationLock
+            }
+
+            val expiredReservation = latest.copy(
+                status = ReservationStatus.EXPIRED,
+                updatedAt = atTime,
+                version = latest.version + 1
+            )
+
+            reservationRepository.save(expiredReservation)
+            reservationRepository.increaseCapacity(
+                assetId = latest.assetId,
+                quantity = latest.quantity
+            )
+            transitioned = true
+        }
+
+        return transitioned
     }
 
     fun isExpired(reservation: Reservation): Boolean {
