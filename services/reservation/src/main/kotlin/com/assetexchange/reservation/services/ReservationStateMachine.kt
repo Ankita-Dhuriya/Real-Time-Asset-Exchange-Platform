@@ -1,5 +1,3 @@
-// Kotlin implementation placeholder: services/reservation/src/main/kotlin/com/assetexchange/reservation/services/ReservationStateMachine.kt
-
 package com.assetexchange.reservation.services
 
 import com.assetexchange.reservation.models.ReservationStatus
@@ -8,18 +6,17 @@ import org.springframework.stereotype.Component
 @Component
 class ReservationStateMachine {
 
-    private val transitions =
+    private val transitions: Map<ReservationStatus, Set<ReservationStatus>> =
         mapOf(
             ReservationStatus.PENDING to setOf(
                 ReservationStatus.CONFIRMED,
                 ReservationStatus.CANCELLED,
                 ReservationStatus.EXPIRED
             ),
-
-            ReservationStatus.CONFIRMED to emptySet(),
-
+            ReservationStatus.CONFIRMED to setOf(
+                ReservationStatus.CANCELLED
+            ),
             ReservationStatus.CANCELLED to emptySet(),
-
             ReservationStatus.EXPIRED to emptySet()
         )
 
@@ -27,6 +24,9 @@ class ReservationStateMachine {
         from: ReservationStatus,
         to: ReservationStatus
     ): Boolean {
+        if (from.isTerminal() && to != from) {
+            return false
+        }
         return transitions[from]?.contains(to) == true
     }
 
