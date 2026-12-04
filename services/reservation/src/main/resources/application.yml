@@ -1,0 +1,29 @@
+# Configuration placeholder: services/reservation/src/main/resources/application.yml
+
+server:
+  port: 8084
+
+spring:
+  application:
+    name: reservation-service
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics,prometheus
+
+  endpoint:
+    health:
+      show-details: when_authorized
+
+reservation:
+  pending-reservation-ttl: ${RESERVATION_PENDING_TTL:15m}
+
+  expiration:
+    job-delay-ms: ${RESERVATION_EXPIRATION_JOB_DELAY_MS:30000}
+
+logging:
+  level:
+    root: INFO
+    com.assetexchange.reservation: INFO
