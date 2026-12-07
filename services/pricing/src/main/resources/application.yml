@@ -1,0 +1,28 @@
+# Configuration placeholder: services/pricing/src/main/resources/application.yml
+
+server:
+  port: 8086
+
+spring:
+  application:
+    name: pricing-service
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics,prometheus
+
+  endpoint:
+    health:
+      show-details: when_authorized
+
+pricing:
+  currency: ${PRICING_CURRENCY:USD}
+  quote-ttl: ${PRICING_QUOTE_TTL:5m}
+  dynamic-pricing-enabled: ${DYNAMIC_PRICING_ENABLED:true}
+
+logging:
+  level:
+    root: INFO
+    com.assetexchange.pricing: INFO
