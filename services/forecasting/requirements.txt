@@ -1,0 +1,13 @@
+# Implementation placeholder: services/forecasting/requirements.txt
+
+---
+
+### 14. `services/forecasting/requirements.txt`
+
+```text
+fastapi==0.115.12
+uvicorn[standard]==0.34.0
+pydantic==2.11.1
+numpy==2.2.4
+pandas==2.2.3
+pytest==8.3.5
