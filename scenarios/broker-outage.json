@@ -1,0 +1,32 @@
+{
+  "scenario": {
+    "name": "broker-outage",
+    "description": "Kafka broker outage while transactional business operations continue",
+    "durationSeconds": 240,
+    "trafficProfile": "peak"
+  },
+  "failure": {
+    "target": "kafka",
+    "type": "broker-unavailable",
+    "startAfterSeconds": 60,
+    "durationSeconds": 45
+  },
+  "traffic": {
+    "reservationPerSecond": 30,
+    "allocationPerSecond": 15,
+    "assetUpdatesPerSecond": 10
+  },
+  "messaging": {
+    "deliveryGuarantee": "at-least-once",
+    "retryEnabled": true,
+    "maxRetries": 5,
+    "deadLetterQueueEnabled": true,
+    "outboxEnabled": true
+  },
+  "expected": {
+    "lostEvents": false,
+    "duplicateSideEffectsMax": 0,
+    "databaseTransactionLoss": false,
+    "eventualRecovery": true
+  }
+}

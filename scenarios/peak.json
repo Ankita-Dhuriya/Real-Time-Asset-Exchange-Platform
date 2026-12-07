@@ -1,0 +1,52 @@
+{
+  "scenario": {
+    "name": "peak",
+    "description": "Sustained high traffic representing a predictable demand peak",
+    "durationSeconds": 600,
+    "trafficProfile": "peak"
+  },
+  "users": {
+    "count": 10000,
+    "creationRatePerSecond": 20
+  },
+  "assets": {
+    "count": 5000,
+    "activePercentage": 95
+  },
+  "requests": {
+    "searchPerSecond": 250,
+    "availabilityChecksPerSecond": 150,
+    "reservationPerSecond": 75,
+    "cancellationPerSecond": 10
+  },
+  "pricing": {
+    "basePrice": 100.0,
+    "demandLevel": 2.5,
+    "providerMultiplier": 1.0
+  },
+  "events": {
+    "duplicateRate": 0.01,
+    "outOfOrderRate": 0.01,
+    "failureRate": 0.005
+  },
+  "dependencies": {
+    "database": {
+      "available": true
+    },
+    "redis": {
+      "available": true
+    },
+    "kafka": {
+      "available": true
+    },
+    "providers": {
+      "available": true
+    }
+  },
+  "expected": {
+    "errorRatePercentMax": 2.0,
+    "reservationSuccessRatePercentMin": 90.0,
+    "duplicateReservationCountMax": 0,
+    "capacityInvariantViolationsMax": 0
+  }
+}

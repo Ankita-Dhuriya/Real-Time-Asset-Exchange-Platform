@@ -1,0 +1,53 @@
+{
+  "scenario": {
+    "name": "burst",
+    "description": "Short extreme traffic burst used to validate autoscaling and backpressure",
+    "durationSeconds": 120,
+    "trafficProfile": "burst"
+  },
+  "users": {
+    "count": 50000,
+    "creationRatePerSecond": 500
+  },
+  "assets": {
+    "count": 10000,
+    "activePercentage": 98
+  },
+  "requests": {
+    "searchPerSecond": 2000,
+    "availabilityChecksPerSecond": 1200,
+    "reservationPerSecond": 500,
+    "cancellationPerSecond": 50
+  },
+  "pricing": {
+    "basePrice": 100.0,
+    "demandLevel": 5.0,
+    "providerMultiplier": 1.05
+  },
+  "events": {
+    "duplicateRate": 0.02,
+    "outOfOrderRate": 0.03,
+    "failureRate": 0.01
+  },
+  "dependencies": {
+    "database": {
+      "available": true
+    },
+    "redis": {
+      "available": true
+    },
+    "kafka": {
+      "available": true
+    },
+    "providers": {
+      "available": true
+    }
+  },
+  "expected": {
+    "errorRatePercentMax": 5.0,
+    "reservationSuccessRatePercentMin": 80.0,
+    "duplicateReservationCountMax": 0,
+    "capacityInvariantViolationsMax": 0,
+    "serviceRecoveryRequired": true
+  }
+}

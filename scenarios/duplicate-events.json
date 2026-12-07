@@ -1,0 +1,42 @@
+{
+  "scenario": {
+    "name": "duplicate-events",
+    "description": "Duplicate domain events are delivered to consumers",
+    "durationSeconds": 300,
+    "trafficProfile": "normal"
+  },
+  "events": {
+    "duplicateRate": 0.25,
+    "outOfOrderRate": 0.05,
+    "replayEnabled": true,
+    "replayCount": 3
+  },
+  "eventTypes": [
+    "asset.created",
+    "asset.updated",
+    "capacity.updated",
+    "reservation.created",
+    "reservation.confirmed",
+    "reservation.cancelled",
+    "allocation.created",
+    "allocation.completed"
+  ],
+  "dependencies": {
+    "database": {
+      "available": true
+    },
+    "redis": {
+      "available": true
+    },
+    "kafka": {
+      "available": true
+    }
+  },
+  "expected": {
+    "duplicateSideEffectsMax": 0,
+    "duplicateReservationCountMax": 0,
+    "duplicateAllocationCountMax": 0,
+    "consumerCrashMax": 0,
+    "dataCorruptionMax": 0
+  }
+}

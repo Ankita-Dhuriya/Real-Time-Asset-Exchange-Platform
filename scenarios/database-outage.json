@@ -1,0 +1,33 @@
+{
+  "scenario": {
+    "name": "database-outage",
+    "description": "PostgreSQL becomes unavailable while reservation traffic continues",
+    "durationSeconds": 240,
+    "trafficProfile": "peak"
+  },
+  "failure": {
+    "target": "postgresql",
+    "type": "connection-refused",
+    "startAfterSeconds": 60,
+    "durationSeconds": 45
+  },
+  "traffic": {
+    "searchPerSecond": 100,
+    "reservationPerSecond": 30,
+    "cancellationPerSecond": 5
+  },
+  "resilience": {
+    "connectionPoolTimeoutSeconds": 5,
+    "queryTimeoutSeconds": 5,
+    "retryEnabled": true,
+    "maxRetries": 3,
+    "exponentialBackoff": true
+  },
+  "expected": {
+    "partialReservationCommit": false,
+    "capacityInvariantViolationsMax": 0,
+    "negativeCapacityMax": 0,
+    "connectionPoolExhaustion": false,
+    "dataCorruption": false
+  }
+}

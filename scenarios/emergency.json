@@ -1,0 +1,50 @@
+{
+  "scenario": {
+    "name": "emergency",
+    "description": "Extreme system degradation requiring protective controls",
+    "durationSeconds": 180,
+    "trafficProfile": "burst"
+  },
+  "traffic": {
+    "searchPerSecond": 5000,
+    "availabilityChecksPerSecond": 3000,
+    "reservationPerSecond": 1500,
+    "cancellationPerSecond": 100
+  },
+  "failures": [
+    {
+      "target": "kafka",
+      "type": "unavailable",
+      "startAfterSeconds": 30,
+      "durationSeconds": 60
+    },
+    {
+      "target": "postgresql",
+      "type": "high-latency",
+      "startAfterSeconds": 45,
+      "durationSeconds": 45,
+      "latencyMilliseconds": 5000
+    },
+    {
+      "target": "provider",
+      "type": "failure-rate",
+      "startAfterSeconds": 60,
+      "durationSeconds": 30,
+      "failureRatePercent": 50
+    }
+  ],
+  "protectiveControls": {
+    "rateLimiting": true,
+    "circuitBreakers": true,
+    "loadShedding": true,
+    "backpressure": true,
+    "requestTimeouts": true
+  },
+  "expected": {
+    "systemCrash": false,
+    "dataCorruption": false,
+    "negativeCapacityMax": 0,
+    "doubleReservationsMax": 0,
+    "automaticRecovery": true
+  }
+}

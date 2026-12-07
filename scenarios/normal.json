@@ -1,0 +1,52 @@
+{
+  "scenario": {
+    "name": "normal",
+    "description": "Normal marketplace traffic with stable demand and healthy dependencies",
+    "durationSeconds": 300,
+    "trafficProfile": "normal"
+  },
+  "users": {
+    "count": 1000,
+    "creationRatePerSecond": 5
+  },
+  "assets": {
+    "count": 500,
+    "activePercentage": 90
+  },
+  "requests": {
+    "searchPerSecond": 20,
+    "availabilityChecksPerSecond": 10,
+    "reservationPerSecond": 5,
+    "cancellationPerSecond": 1
+  },
+  "pricing": {
+    "basePrice": 100.0,
+    "demandLevel": 1.0,
+    "providerMultiplier": 1.0
+  },
+  "events": {
+    "duplicateRate": 0.0,
+    "outOfOrderRate": 0.0,
+    "failureRate": 0.0
+  },
+  "dependencies": {
+    "database": {
+      "available": true
+    },
+    "redis": {
+      "available": true
+    },
+    "kafka": {
+      "available": true
+    },
+    "providers": {
+      "available": true
+    }
+  },
+  "expected": {
+    "errorRatePercentMax": 1.0,
+    "reservationSuccessRatePercentMin": 95.0,
+    "duplicateReservationCountMax": 0,
+    "capacityInvariantViolationsMax": 0
+  }
+}

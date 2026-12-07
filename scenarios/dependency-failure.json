@@ -1,0 +1,41 @@
+{
+  "scenario": {
+    "name": "dependency-failure",
+    "description": "External provider and internal dependency failures occur during normal traffic",
+    "durationSeconds": 300,
+    "trafficProfile": "normal"
+  },
+  "failures": [
+    {
+      "target": "provider",
+      "type": "timeout",
+      "startAfterSeconds": 60,
+      "durationSeconds": 30
+    },
+    {
+      "target": "pricing-service",
+      "type": "unavailable",
+      "startAfterSeconds": 120,
+      "durationSeconds": 20
+    },
+    {
+      "target": "marketplace-service",
+      "type": "latency",
+      "startAfterSeconds": 180,
+      "durationSeconds": 30,
+      "latencyMilliseconds": 3000
+    }
+  ],
+  "resilience": {
+    "retryEnabled": true,
+    "circuitBreakerEnabled": true,
+    "timeoutEnabled": true,
+    "deadLetterQueueEnabled": true
+  },
+  "expected": {
+    "cascadingFailure": false,
+    "reservationDataLoss": false,
+    "capacityInvariantViolationsMax": 0,
+    "unhandledExceptionsMax": 0
+  }
+}
