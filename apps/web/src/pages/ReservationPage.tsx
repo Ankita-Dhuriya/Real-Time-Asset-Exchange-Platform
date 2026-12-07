@@ -1,9 +1,8 @@
-// TypeScript implementation placeholder: apps/web/src/pages/ReservationPage.tsx
 import {
   useMemo,
   useState,
 } from "react";
-import { Link, useSearchParams } from "react-router-dom";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { useReservations } from "../hooks/useReservations";
 import { ReservationCard } from "../components/reservations/ReservationCard";
 import { EmptyState } from "../components/common/EmptyState";
@@ -14,6 +13,7 @@ import { Button } from "../components/common/Button";
 import type { Reservation } from "../types/reservation";
 
 export function ReservationPage() {
+  const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const selectedId = searchParams.get("id");
 
@@ -22,7 +22,11 @@ export function ReservationPage() {
     isLoading,
     isMutating,
     error,
+    errorDetail,
+    isSessionExpired,
     cancel,
+    clearError,
+    resetSessionExpired,
     reload,
   } = useReservations({
     page: 0,
@@ -52,6 +56,13 @@ export function ReservationPage() {
     );
   }
 
+  const handleSignInRedirect = () => {
+    resetSessionExpired();
+    navigate("/login", {
+      state: { from: "/reservations" },
+    });
+  };
+
   const handleCancel = async (
     reservation: Reservation,
   ) => {
@@ -62,7 +73,7 @@ export function ReservationPage() {
       );
       setSelectedReservation(null);
     } catch {
-      // Error is exposed by the hook.
+      // Error state is exposed by useReservations and rendered cleanly.
     }
   };
 
@@ -90,31 +101,73 @@ export function ReservationPage() {
         </Link>
       </header>
 
-      {error && (
+      {isSessionExpired ? (
         <ErrorMessage
-          message={error}
+          variant="session-expired"
+          title="Session expired"
+          message={
+            error ??
+            "Your session has expired. Sign in again to view or manage reservations."
+          }
+          code={errorDetail?.code ?? "SESSION_EXPIRED"}
+          requestId={errorDetail?.requestId}
           action={
-            <button
-              type="button"
-              onClick={reload}
+            <Button
+              variant="primary"
+              onClick={handleSignInRedirect}
             >
-              Retry
-            </button>
+              Sign in again
+            </Button>
           }
         />
+      ) : (
+        error && (
+          <ErrorMessage
+            variant="error"
+            message={error}
+            code={errorDetail?.code}
+            requestId={errorDetail?.requestId}
+            onDismiss={clearError}
+            action={
+              <button
+                type="button"
+                onClick={() => void reload()}
+              >
+                Retry
+              </button>
+            }
+          />
+        )
       )}
 
       {reservations.length === 0 ? (
         <EmptyState
-          title="No reservations"
-          description="Once you reserve an asset, your reservation will appear here."
+          title={
+            isSessionExpired
+              ? "Sign in required"
+              : "No reservations"
+          }
+          description={
+            isSessionExpired
+              ? "Your session expired before your reservations could be loaded."
+              : "Once you reserve an asset, your reservation will appear here."
+          }
           action={
-            <Link
-              className="button button--primary"
-              to="/marketplace"
-            >
-              Browse marketplace
-            </Link>
+            isSessionExpired ? (
+              <Button
+                variant="primary"
+                onClick={handleSignInRedirect}
+              >
+                Sign in
+              </Button>
+            ) : (
+              <Link
+                className="button button--primary"
+                to="/marketplace"
+              >
+                Browse marketplace
+              </Link>
+            )
           }
         />
       ) : (
@@ -152,15 +205,37 @@ export function ReservationPage() {
       <Modal
         open={Boolean(selectedReservation)}
         title="Reservation details"
-        onClose={() =>
-          setSelectedReservation(null)
-        }
+        onClose={() => {
+          clearError();
+          setSelectedReservation(null);
+        }}
       >
         {selectedReservation && (
           <>
             <ReservationCard
               reservation={selectedReservation}
             />
+
+            {error && !isLoading && (
+              <ErrorMessage
+                variant={
+                  isSessionExpired ? "session-expired" : "error"
+                }
+                message={error}
+                code={errorDetail?.code}
+                requestId={errorDetail?.requestId}
+                action={
+                  isSessionExpired ? (
+                    <Button
+                      variant="primary"
+                      onClick={handleSignInRedirect}
+                    >
+                      Sign in again
+                    </Button>
+                  ) : undefined
+                }
+              />
+            )}
 
             {(selectedReservation.status ===
               "PENDING" ||
@@ -170,6 +245,7 @@ export function ReservationPage() {
                 <Button
                   variant="danger"
                   loading={isMutating}
+                  disabled={isSessionExpired}
                   onClick={() =>
                     void handleCancel(
                       selectedReservation,
