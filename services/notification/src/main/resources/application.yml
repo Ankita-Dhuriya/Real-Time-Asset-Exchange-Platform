@@ -1,0 +1,21 @@
+# Configuration placeholder: services/notification/src/main/resources/application.yml
+server:
+  port: 8087
+
+spring:
+  application:
+    name: notification-service
+
+notification:
+  email-enabled: ${NOTIFICATION_EMAIL_ENABLED:true}
+  push-enabled: ${NOTIFICATION_PUSH_ENABLED:true}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics
+
+logging:
+  level:
+    com.assetexchange.notification: INFO
