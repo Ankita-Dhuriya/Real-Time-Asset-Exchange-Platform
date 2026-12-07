@@ -1,4 +1,4 @@
-"""Python implementation placeholder: apps/simulator/tests/test_failures.py."""
+"""Tests for deterministic failure injection scenarios."""
 from dataclasses import dataclass
 
 import pytest
@@ -87,6 +87,19 @@ def test_dependency_failure_never_fails() -> None:
     assert injector.execute(lambda: "success") == "success"
 
 
+def test_dependency_failure_reproducible_with_seed_and_reset() -> None:
+    first = DependencyFailureInjector(failure_probability=0.5, seed=42)
+    second = DependencyFailureInjector(failure_probability=0.5, seed=42)
+
+    seq_first = [first.should_fail() for _ in range(25)]
+    seq_second = [second.should_fail() for _ in range(25)]
+    assert seq_first == seq_second
+
+    first.reset()
+    seq_after_reset = [first.should_fail() for _ in range(25)]
+    assert seq_after_reset == seq_first
+
+
 def test_database_failure_always_fails() -> None:
     injector = DatabaseFailureInjector(
         failure_probability=1,
@@ -104,3 +117,16 @@ def test_database_failure_never_fails() -> None:
     )
 
     assert injector.execute(lambda: "success") == "success"
+
+
+def test_database_failure_reproducible_with_seed_and_reset() -> None:
+    first = DatabaseFailureInjector(failure_probability=0.5, seed=99)
+    second = DatabaseFailureInjector(failure_probability=0.5, seed=99)
+
+    seq_first = [first.should_fail() for _ in range(25)]
+    seq_second = [second.should_fail() for _ in range(25)]
+    assert seq_first == seq_second
+
+    first.reset()
+    seq_after_reset = [first.should_fail() for _ in range(25)]
+    assert seq_after_reset == seq_first
