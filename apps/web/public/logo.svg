@@ -1,0 +1,60 @@
+# Implementation placeholder: apps/web/public/logo.svg
+<svg
+  xmlns="http://www.w3.org/2000/svg"
+  viewBox="0 0 128 128"
+  role="img"
+  aria-labelledby="title desc"
+>
+  <title id="title">Real-Time Asset Exchange</title>
+  <desc id="desc">Abstract asset exchange platform logo</desc>
+
+  <defs>
+    <linearGradient id="exchangeGradient" x1="16" y1="16" x2="112" y2="112">
+      <stop offset="0%" stop-color="#2563eb" />
+      <stop offset="100%" stop-color="#14b8a6" />
+    </linearGradient>
+  </defs>
+
+  <rect
+    x="8"
+    y="8"
+    width="112"
+    height="112"
+    rx="28"
+    fill="#0f172a"
+  />
+
+  <path
+    d="M32 48h52"
+    fill="none"
+    stroke="url(#exchangeGradient)"
+    stroke-width="10"
+    stroke-linecap="round"
+  />
+
+  <path
+    d="M72 32l20 16-20 16"
+    fill="none"
+    stroke="url(#exchangeGradient)"
+    stroke-width="10"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+  />
+
+  <path
+    d="M96 80H44"
+    fill="none"
+    stroke="url(#exchangeGradient)"
+    stroke-width="10"
+    stroke-linecap="round"
+  />
+
+  <path
+    d="M56 64L36 80l20 16"
+    fill="none"
+    stroke="url(#exchangeGradient)"
+    stroke-width="10"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+  />
+</svg>
