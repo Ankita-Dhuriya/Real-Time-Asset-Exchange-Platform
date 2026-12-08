@@ -1,4 +1,3 @@
-# Configuration placeholder: docker-compose.yml
 name: real-time-asset-exchange
 
 services:
@@ -165,6 +164,118 @@ services:
       timeout: 5s
       retries: 15
       start_period: 30s
+    networks:
+      - asset-exchange
+
+  marketplace:
+    build:
+      context: .
+      dockerfile: services/marketplace/Dockerfile
+    container_name: asset-exchange-marketplace
+    restart: unless-stopped
+    environment:
+      SERVER_PORT: 8083
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/${POSTGRES_DB:-asset_exchange}
+      SPRING_DATASOURCE_USERNAME: ${POSTGRES_USER:-assetexchange}
+      SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD:-assetexchange_dev_password}
+      SPRING_DATA_REDIS_HOST: redis
+      SPRING_DATA_REDIS_PORT: 6379
+      SPRING_KAFKA_BOOTSTRAP_SERVERS: kafka:9092
+      STARTUP_RETRY_MAX_ATTEMPTS: ${STARTUP_RETRY_MAX_ATTEMPTS:-10}
+      STARTUP_RETRY_DELAY_MS: ${STARTUP_RETRY_DELAY_MS:-2000}
+    ports:
+      - "${MARKETPLACE_PORT:-8083}:8083"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      kafka:
+        condition: service_healthy
+      kafka-init:
+        condition: service_completed_successfully
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          "curl -fsS http://localhost:8083/actuator/health >/dev/null || exit 1"
+        ]
+      interval: 5s
+      timeout: 5s
+      retries: 15
+      start_period: 20s
+    networks:
+      - asset-exchange
+
+  reservation:
+    build:
+      context: .
+      dockerfile: services/reservation/Dockerfile
+    container_name: asset-exchange-reservation
+    restart: unless-stopped
+    environment:
+      SERVER_PORT: 8084
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/${POSTGRES_DB:-asset_exchange}
+      SPRING_DATASOURCE_USERNAME: ${POSTGRES_USER:-assetexchange}
+      SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD:-assetexchange_dev_password}
+      SPRING_DATA_REDIS_HOST: redis
+      SPRING_DATA_REDIS_PORT: 6379
+      SPRING_KAFKA_BOOTSTRAP_SERVERS: kafka:9092
+      STARTUP_RETRY_MAX_ATTEMPTS: ${STARTUP_RETRY_MAX_ATTEMPTS:-10}
+      STARTUP_RETRY_DELAY_MS: ${STARTUP_RETRY_DELAY_MS:-2000}
+    ports:
+      - "${RESERVATION_PORT:-8084}:8084"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      kafka:
+        condition: service_healthy
+      kafka-init:
+        condition: service_completed_successfully
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          "curl -fsS http://localhost:8084/actuator/health >/dev/null || exit 1"
+        ]
+      interval: 5s
+      timeout: 5s
+      retries: 15
+      start_period: 20s
+    networks:
+      - asset-exchange
+
+  gateway:
+    build:
+      context: .
+      dockerfile: services/gateway/Dockerfile
+    container_name: asset-exchange-gateway
+    restart: unless-stopped
+    environment:
+      SERVER_PORT: 8080
+      RESERVATION_SERVICE_URL: http://reservation:8084
+      MARKETPLACE_SERVICE_URL: http://marketplace:8083
+      STARTUP_RETRY_MAX_ATTEMPTS: ${STARTUP_RETRY_MAX_ATTEMPTS:-12}
+      STARTUP_RETRY_DELAY_MS: ${STARTUP_RETRY_DELAY_MS:-2000}
+    ports:
+      - "${GATEWAY_PORT:-8080}:8080"
+    depends_on:
+      reservation:
+        condition: service_healthy
+      marketplace:
+        condition: service_healthy
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          "curl -fsS http://localhost:8080/actuator/health >/dev/null || exit 1"
+        ]
+      interval: 5s
+      timeout: 5s
+      retries: 15
+      start_period: 20s
     networks:
       - asset-exchange
 
