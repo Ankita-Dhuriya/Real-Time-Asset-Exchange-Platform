@@ -1,0 +1,68 @@
+# Configuration placeholder: config/application-test.yml
+application:
+  name: real-time-asset-exchange
+  environment: test
+
+server:
+  port: 0
+
+database:
+  host: localhost
+  port: 5432
+  name: assetexchange_test
+  username: assetexchange_test
+  password: test_password
+  pool:
+    maximum-size: 10
+    minimum-idle: 1
+    connection-timeout-ms: 3000
+
+redis:
+  host: localhost
+  port: 6379
+  database: 1
+  timeout-ms: 1000
+
+kafka:
+  bootstrap-servers:
+    - localhost:9092
+  consumer:
+    group-id-prefix: assetexchange-test-
+    auto-offset-reset: earliest
+    enable-auto-commit: false
+  producer:
+    acks: all
+    retries: 3
+    enable-idempotence: true
+
+opensearch:
+  url: http://localhost:9200
+  index-prefix: assetexchange-test
+
+security:
+  jwt:
+    issuer: assetexchange-test
+    expiration-seconds: 300
+
+reservation:
+  expiration:
+    enabled: false
+
+pricing:
+  dynamic-pricing:
+    enabled: false
+  quote-ttl-seconds: 60
+
+observability:
+  logging:
+    level: WARN
+  tracing:
+    enabled: false
+    sample-rate: 0.0
+  metrics:
+    enabled: true
+
+tests:
+  deterministic-clock: true
+  external-providers-enabled: false
+  event-replay-enabled: true

@@ -1,0 +1,98 @@
+# Configuration placeholder: config/application-staging.yml
+application:
+  name: real-time-asset-exchange
+  environment: staging
+
+server:
+  port: 8080
+  shutdown: graceful
+
+services:
+  gateway:
+    url: ${GATEWAY_URL}
+
+  identity:
+    url: ${IDENTITY_URL}
+
+  asset:
+    url: ${ASSET_URL}
+
+  marketplace:
+    url: ${MARKETPLACE_URL}
+
+  reservation:
+    url: ${RESERVATION_URL}
+
+  allocation:
+    url: ${ALLOCATION_URL}
+
+  pricing:
+    url: ${PRICING_URL}
+
+  notification:
+    url: ${NOTIFICATION_URL}
+
+  forecasting:
+    url: ${FORECASTING_URL}
+
+database:
+  host: ${POSTGRES_HOST}
+  port: ${POSTGRES_PORT:5432}
+  name: ${POSTGRES_DB}
+  username: ${POSTGRES_USERNAME}
+  password: ${POSTGRES_PASSWORD}
+
+  pool:
+    maximum-size: ${DB_POOL_MAX_SIZE:30}
+    minimum-idle: ${DB_POOL_MIN_IDLE:5}
+    connection-timeout-ms: ${DB_CONNECTION_TIMEOUT_MS:5000}
+
+redis:
+  host: ${REDIS_HOST}
+  port: ${REDIS_PORT:6379}
+  database: ${REDIS_DATABASE:0}
+  password: ${REDIS_PASSWORD:}
+
+kafka:
+  bootstrap-servers:
+    - ${KAFKA_BOOTSTRAP_SERVERS}
+
+  consumer:
+    group-id-prefix: assetexchange-staging-
+    auto-offset-reset: earliest
+    enable-auto-commit: false
+
+  producer:
+    acks: all
+    retries: 10
+    enable-idempotence: true
+
+opensearch:
+  url: ${OPENSEARCH_URL}
+  username: ${OPENSEARCH_USERNAME}
+  password: ${OPENSEARCH_PASSWORD}
+  index-prefix: assetexchange-staging
+
+security:
+  jwt:
+    issuer: ${JWT_ISSUER}
+    expiration-seconds: 3600
+
+reservation:
+  expiration:
+    enabled: true
+    interval-ms: 15000
+
+pricing:
+  dynamic-pricing:
+    enabled: true
+  quote-ttl-seconds: 300
+
+observability:
+  logging:
+    level: INFO
+  tracing:
+    enabled: true
+    sample-rate: 0.25
+  metrics:
+    enabled: true

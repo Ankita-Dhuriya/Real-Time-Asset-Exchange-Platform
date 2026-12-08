@@ -1,0 +1,119 @@
+# Configuration placeholder: config/observability.yml
+observability:
+
+  service:
+    name: real-time-asset-exchange
+
+  logging:
+    format: json
+    level: INFO
+
+    fields:
+      timestamp: true
+      level: true
+      service: true
+      environment: true
+      traceId: true
+      spanId: true
+      correlationId: true
+      eventId: true
+      userId: true
+
+    sensitive-fields:
+      - password
+      - token
+      - accessToken
+      - refreshToken
+      - authorization
+      - cardNumber
+      - cvv
+
+  tracing:
+    enabled: true
+
+    propagation:
+      type: W3C
+
+    exporter:
+      type: otlp
+      endpoint: ${OTEL_EXPORTER_OTLP_ENDPOINT:http://localhost:4317}
+
+    sampling:
+      development: 1.0
+      test: 0.0
+      staging: 0.25
+      production: 0.10
+
+  metrics:
+    enabled: true
+
+    endpoint: /actuator/prometheus
+
+    system:
+      cpu: true
+      memory: true
+      threads: true
+      gc: true
+
+    http:
+      requests: true
+      latency: true
+      active_requests: true
+
+    business:
+      reservations_created: true
+      reservations_confirmed: true
+      reservations_cancelled: true
+      reservations_expired: true
+      allocations_created: true
+      allocations_completed: true
+      allocation_failures: true
+      capacity_conflicts: true
+      pricing_quotes_created: true
+      pricing_quote_expired: true
+
+    messaging:
+      kafka_publish_total: true
+      kafka_publish_failures: true
+      kafka_consume_total: true
+      kafka_consume_failures: true
+      kafka_consumer_lag: true
+      dead_letter_messages: true
+
+    ai:
+      forecasts_generated: true
+      anomaly_detections: true
+      forecast_latency: true
+      model_errors: true
+
+  health:
+    enabled: true
+
+    checks:
+      database: true
+      redis: true
+      kafka: true
+      opensearch: true
+      external_providers: true
+
+  alerts:
+    reservation:
+      error-rate-percent: 5
+      p95-latency-ms: 1000
+      capacity-conflict-rate-percent: 10
+
+    kafka:
+      consumer-lag: 10000
+      publish-failure-rate-percent: 5
+
+    database:
+      connection-utilization-percent: 80
+      query-p95-ms: 500
+
+    infrastructure:
+      cpu-percent: 80
+      memory-percent: 85
+
+    ai:
+      forecast-error-percent: 20
+      anomaly-rate-percent: 15

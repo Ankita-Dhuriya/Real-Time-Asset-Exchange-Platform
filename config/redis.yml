@@ -1,0 +1,61 @@
+# Configuration placeholder: config/redis.yml
+redis:
+  connection:
+    host: ${REDIS_HOST:localhost}
+    port: ${REDIS_PORT:6379}
+    database: ${REDIS_DATABASE:0}
+    password: ${REDIS_PASSWORD:}
+
+  timeout:
+    connect-ms: 2000
+    command-ms: 2000
+
+  pool:
+    maximum-total: 50
+    maximum-idle: 20
+    minimum-idle: 5
+
+  cache:
+
+    marketplace-search:
+      ttl-seconds: 30
+      enabled: true
+
+    availability:
+      ttl-seconds: 5
+      enabled: true
+
+    price-quotes:
+      ttl-seconds: 300
+      enabled: true
+
+    provider-capacity:
+      ttl-seconds: 10
+      enabled: true
+
+    user-session:
+      ttl-seconds: 3600
+      enabled: true
+
+  keys:
+    prefixes:
+      search: "assetexchange:search:"
+      availability: "assetexchange:availability:"
+      quote: "assetexchange:quote:"
+      capacity: "assetexchange:capacity:"
+      session: "assetexchange:session:"
+      idempotency: "assetexchange:idempotency:"
+
+  resilience:
+    enabled: true
+    fail-fast: true
+    fallback-to-database: true
+
+  idempotency:
+    ttl-seconds: 86400
+
+  distributed-lock:
+    enabled: true
+    default-ttl-ms: 5000
+    retry-delay-ms: 100
+    max-retries: 10

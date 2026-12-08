@@ -1,0 +1,93 @@
+# Configuration placeholder: config/application-dev.yml
+application:
+  name: real-time-asset-exchange
+  environment: dev
+
+server:
+  port: 8080
+  shutdown: graceful
+
+services:
+  gateway:
+    url: http://localhost:8080
+
+  identity:
+    url: http://localhost:8081
+
+  asset:
+    url: http://localhost:8082
+
+  marketplace:
+    url: http://localhost:8083
+
+  reservation:
+    url: http://localhost:8084
+
+  allocation:
+    url: http://localhost:8085
+
+  pricing:
+    url: http://localhost:8086
+
+  notification:
+    url: http://localhost:8087
+
+  forecasting:
+    url: http://localhost:8088
+
+database:
+  host: localhost
+  port: 5432
+  name: assetexchange
+  username: assetexchange
+  password: assetexchange_dev
+  pool:
+    maximum-size: 20
+    minimum-idle: 5
+    connection-timeout-ms: 5000
+
+redis:
+  host: localhost
+  port: 6379
+  database: 0
+  timeout-ms: 2000
+
+kafka:
+  bootstrap-servers:
+    - localhost:9092
+  consumer:
+    group-id-prefix: assetexchange-dev-
+    auto-offset-reset: earliest
+    enable-auto-commit: false
+  producer:
+    acks: all
+    retries: 5
+    enable-idempotence: true
+
+opensearch:
+  url: http://localhost:9200
+  index-prefix: assetexchange-dev
+
+security:
+  jwt:
+    issuer: assetexchange-dev
+    expiration-seconds: 3600
+
+reservation:
+  expiration:
+    enabled: true
+    interval-ms: 30000
+
+pricing:
+  dynamic-pricing:
+    enabled: true
+  quote-ttl-seconds: 300
+
+observability:
+  logging:
+    level: INFO
+  tracing:
+    enabled: true
+    sample-rate: 1.0
+  metrics:
+    enabled: true
