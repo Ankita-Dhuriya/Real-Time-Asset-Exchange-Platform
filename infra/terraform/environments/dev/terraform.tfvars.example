@@ -1,0 +1,27 @@
+# Implementation placeholder: infra/terraform/environments/dev/terraform.tfvars.example
+aws_region   = "ap-south-1"
+project_name = "asset-exchange"
+
+vpc_cidr = "10.20.0.0/16"
+
+availability_zones = [
+  "ap-south-1a",
+  "ap-south-1b"
+]
+
+database_name     = "assetexchange"
+database_username = "assetexchange"
+
+# Supply this securely.
+# Do not commit the real password.
+database_password = "CHANGE_ME"
+
+database_instance_class = "db.t4g.micro"
+
+redis_node_type = "cache.t4g.micro"
+
+kafka_instance_type = "kafka.t3.small"
+kafka_broker_count  = 2
+
+opensearch_instance_type  = "t3.small.search"
+opensearch_instance_count = 1
