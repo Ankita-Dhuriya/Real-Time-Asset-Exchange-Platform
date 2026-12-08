@@ -1,0 +1,9 @@
+# Configuration placeholder: infra/kubernetes/namespace.yaml
+
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: asset-exchange
+  labels:
+    app.kubernetes.io/part-of: real-time-asset-exchange
+    app.kubernetes.io/managed-by: kubernetes

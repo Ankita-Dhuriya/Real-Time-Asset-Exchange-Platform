@@ -1,0 +1,17 @@
+# Configuration placeholder: infra/kubernetes/forecasting/service.yaml
+apiVersion: v1
+kind: Service
+metadata:
+  name: forecasting
+  namespace: asset-exchange
+spec:
+  type: ClusterIP
+
+  selector:
+    app: forecasting
+
+  ports:
+    - name: http
+      port: 8090
+      targetPort: 8090
+      protocol: TCP

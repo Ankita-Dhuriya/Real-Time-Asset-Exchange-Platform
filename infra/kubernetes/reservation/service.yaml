@@ -1,0 +1,17 @@
+# Configuration placeholder: infra/kubernetes/reservation/service.yaml
+apiVersion: v1
+kind: Service
+metadata:
+  name: reservation
+  namespace: asset-exchange
+spec:
+  type: ClusterIP
+
+  selector:
+    app: reservation
+
+  ports:
+    - name: http
+      port: 8084
+      targetPort: 8084
+      protocol: TCP

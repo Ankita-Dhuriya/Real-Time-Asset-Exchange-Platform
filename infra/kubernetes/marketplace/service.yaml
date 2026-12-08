@@ -1,0 +1,17 @@
+# Configuration placeholder: infra/kubernetes/marketplace/service.yaml
+apiVersion: v1
+kind: Service
+metadata:
+  name: marketplace
+  namespace: asset-exchange
+spec:
+  type: ClusterIP
+
+  selector:
+    app: marketplace
+
+  ports:
+    - name: http
+      port: 8083
+      targetPort: 8083
+      protocol: TCP

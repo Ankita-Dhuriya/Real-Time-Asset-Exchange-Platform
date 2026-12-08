@@ -1,0 +1,126 @@
+# Configuration placeholder: infra/kubernetes/network-policy.yaml
+
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: default-deny-ingress
+  namespace: asset-exchange
+spec:
+  podSelector: {}
+  policyTypes:
+    - Ingress
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-gateway-ingress
+  namespace: asset-exchange
+spec:
+  podSelector:
+    matchLabels:
+      app: gateway
+
+  policyTypes:
+    - Ingress
+
+  ingress:
+    - ports:
+        - protocol: TCP
+          port: 8080
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-internal-services
+  namespace: asset-exchange
+spec:
+  podSelector:
+    matchExpressions:
+      - key: app
+        operator: In
+        values:
+          - identity
+          - asset
+          - marketplace
+          - reservation
+          - allocation
+          - pricing
+          - notification
+          - forecasting
+
+  policyTypes:
+    - Ingress
+
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: asset-exchange
+
+      ports:
+        - protocol: TCP
+          port: 8081
+
+        - protocol: TCP
+          port: 8082
+
+        - protocol: TCP
+          port: 8083
+
+        - protocol: TCP
+          port: 8084
+
+        - protocol: TCP
+          port: 8085
+
+        - protocol: TCP
+          port: 8086
+
+        - protocol: TCP
+          port: 8087
+
+        - protocol: TCP
+          port: 8090
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-egress
+  namespace: asset-exchange
+spec:
+  podSelector: {}
+
+  policyTypes:
+    - Egress
+
+  egress:
+    - to:
+        - namespaceSelector: {}
+
+    - ports:
+        - protocol: TCP
+          port: 53
+
+        - protocol: UDP
+          port: 53
+
+        - protocol: TCP
+          port: 443
+
+        - protocol: TCP
+          port: 5432
+
+        - protocol: TCP
+          port: 6379
+
+        - protocol: TCP
+          port: 9092
+
+        - protocol: TCP
+          port: 9094
+
+        - protocol: TCP
+          port: 9200
+
+        - protocol: TCP
+          port: 4317

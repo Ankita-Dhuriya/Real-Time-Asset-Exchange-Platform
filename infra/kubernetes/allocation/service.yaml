@@ -1,0 +1,17 @@
+# Configuration placeholder: infra/kubernetes/allocation/service.yaml
+apiVersion: v1
+kind: Service
+metadata:
+  name: allocation
+  namespace: asset-exchange
+spec:
+  type: ClusterIP
+
+  selector:
+    app: allocation
+
+  ports:
+    - name: http
+      port: 8085
+      targetPort: 8085
+      protocol: TCP

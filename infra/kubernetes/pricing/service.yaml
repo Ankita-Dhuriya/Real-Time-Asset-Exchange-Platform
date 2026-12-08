@@ -1,0 +1,17 @@
+# Configuration placeholder: infra/kubernetes/pricing/service.yaml
+apiVersion: v1
+kind: Service
+metadata:
+  name: pricing
+  namespace: asset-exchange
+spec:
+  type: ClusterIP
+
+  selector:
+    app: pricing
+
+  ports:
+    - name: http
+      port: 8086
+      targetPort: 8086
+      protocol: TCP

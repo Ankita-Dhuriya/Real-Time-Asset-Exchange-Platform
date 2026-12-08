@@ -1,0 +1,76 @@
+# Configuration placeholder: infra/kubernetes/asset/deployment.yaml
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: asset
+  namespace: asset-exchange
+  labels:
+    app: asset
+spec:
+  replicas: 2
+
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxUnavailable: 0
+      maxSurge: 1
+
+  selector:
+    matchLabels:
+      app: asset
+
+  template:
+    metadata:
+      labels:
+        app: asset
+
+    spec:
+      terminationGracePeriodSeconds: 30
+
+      containers:
+        - name: asset
+          image: asset-exchange/asset:latest
+          imagePullPolicy: IfNotPresent
+
+          ports:
+            - name: http
+              containerPort: 8082
+
+          envFrom:
+            - configMapRef:
+                name: asset-exchange-config
+            - secretRef:
+                name: asset-exchange-secrets
+
+          env:
+            - name: OTEL_SERVICE_NAME
+              value: asset
+
+          resources:
+            requests:
+              cpu: "200m"
+              memory: "384Mi"
+            limits:
+              cpu: "1000m"
+              memory: "1Gi"
+
+          readinessProbe:
+            httpGet:
+              path: /actuator/health/readiness
+              port: 8082
+            initialDelaySeconds: 20
+            periodSeconds: 10
+
+          livenessProbe:
+            httpGet:
+              path: /actuator/health/liveness
+              port: 8082
+            initialDelaySeconds: 40
+            periodSeconds: 20
+
+          securityContext:
+            allowPrivilegeEscalation: false
+            runAsNonRoot: true
+            capabilities:
+              drop:
+                - ALL

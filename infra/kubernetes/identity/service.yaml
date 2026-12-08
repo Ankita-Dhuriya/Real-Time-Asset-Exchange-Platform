@@ -1,0 +1,17 @@
+# Configuration placeholder: infra/kubernetes/identity/service.yaml
+apiVersion: v1
+kind: Service
+metadata:
+  name: identity
+  namespace: asset-exchange
+spec:
+  type: ClusterIP
+
+  selector:
+    app: identity
+
+  ports:
+    - name: http
+      port: 8081
+      targetPort: 8081
+      protocol: TCP

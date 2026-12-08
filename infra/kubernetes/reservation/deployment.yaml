@@ -1,0 +1,76 @@
+# Configuration placeholder: infra/kubernetes/reservation/deployment.yaml
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: reservation
+  namespace: asset-exchange
+  labels:
+    app: reservation
+spec:
+  replicas: 3
+
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxUnavailable: 0
+      maxSurge: 1
+
+  selector:
+    matchLabels:
+      app: reservation
+
+  template:
+    metadata:
+      labels:
+        app: reservation
+
+    spec:
+      terminationGracePeriodSeconds: 45
+
+      containers:
+        - name: reservation
+          image: asset-exchange/reservation:latest
+          imagePullPolicy: IfNotPresent
+
+          ports:
+            - name: http
+              containerPort: 8084
+
+          envFrom:
+            - configMapRef:
+                name: asset-exchange-config
+            - secretRef:
+                name: asset-exchange-secrets
+
+          env:
+            - name: OTEL_SERVICE_NAME
+              value: reservation
+
+          resources:
+            requests:
+              cpu: "300m"
+              memory: "512Mi"
+            limits:
+              cpu: "1500m"
+              memory: "1Gi"
+
+          readinessProbe:
+            httpGet:
+              path: /actuator/health/readiness
+              port: 8084
+            initialDelaySeconds: 25
+            periodSeconds: 10
+
+          livenessProbe:
+            httpGet:
+              path: /actuator/health/liveness
+              port: 8084
+            initialDelaySeconds: 45
+            periodSeconds: 20
+
+          securityContext:
+            allowPrivilegeEscalation: false
+            runAsNonRoot: true
+            capabilities:
+              drop:
+                - ALL

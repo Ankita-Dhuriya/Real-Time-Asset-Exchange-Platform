@@ -1,0 +1,17 @@
+# Configuration placeholder: infra/kubernetes/notification/service.yaml
+apiVersion: v1
+kind: Service
+metadata:
+  name: notification
+  namespace: asset-exchange
+spec:
+  type: ClusterIP
+
+  selector:
+    app: notification
+
+  ports:
+    - name: http
+      port: 8087
+      targetPort: 8087
+      protocol: TCP

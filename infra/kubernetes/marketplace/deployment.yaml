@@ -1,0 +1,74 @@
+# Configuration placeholder: infra/kubernetes/marketplace/deployment.yaml
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: marketplace
+  namespace: asset-exchange
+  labels:
+    app: marketplace
+spec:
+  replicas: 2
+
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxUnavailable: 0
+      maxSurge: 1
+
+  selector:
+    matchLabels:
+      app: marketplace
+
+  template:
+    metadata:
+      labels:
+        app: marketplace
+
+    spec:
+      containers:
+        - name: marketplace
+          image: asset-exchange/marketplace:latest
+          imagePullPolicy: IfNotPresent
+
+          ports:
+            - name: http
+              containerPort: 8083
+
+          envFrom:
+            - configMapRef:
+                name: asset-exchange-config
+            - secretRef:
+                name: asset-exchange-secrets
+
+          env:
+            - name: OTEL_SERVICE_NAME
+              value: marketplace
+
+          resources:
+            requests:
+              cpu: "250m"
+              memory: "512Mi"
+            limits:
+              cpu: "1500m"
+              memory: "1Gi"
+
+          readinessProbe:
+            httpGet:
+              path: /actuator/health/readiness
+              port: 8083
+            initialDelaySeconds: 25
+            periodSeconds: 10
+
+          livenessProbe:
+            httpGet:
+              path: /actuator/health/liveness
+              port: 8083
+            initialDelaySeconds: 45
+            periodSeconds: 20
+
+          securityContext:
+            allowPrivilegeEscalation: false
+            runAsNonRoot: true
+            capabilities:
+              drop:
+                - ALL
