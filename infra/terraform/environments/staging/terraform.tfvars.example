@@ -1,0 +1,26 @@
+# Implementation placeholder: infra/terraform/environments/staging/terraform.tfvars.example
+aws_region   = "ap-south-1"
+project_name = "asset-exchange"
+
+vpc_cidr = "10.30.0.0/16"
+
+availability_zones = [
+  "ap-south-1a",
+  "ap-south-1b"
+]
+
+database_name     = "assetexchange"
+database_username = "assetexchange"
+
+# Use AWS Secrets Manager / CI secret injection in real deployments.
+database_password = "CHANGE_ME"
+
+database_instance_class = "db.t4g.small"
+
+redis_node_type = "cache.t4g.small"
+
+kafka_instance_type = "kafka.m5.large"
+kafka_broker_count  = 2
+
+opensearch_instance_type  = "t3.small.search"
+opensearch_instance_count = 2
