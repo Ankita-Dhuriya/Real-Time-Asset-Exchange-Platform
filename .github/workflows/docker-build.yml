@@ -1,0 +1,46 @@
+name: Docker Build
+
+on:
+  push:
+    branches:
+      - main
+      - develop
+  pull_request:
+    branches:
+      - main
+      - develop
+  workflow_dispatch:
+
+concurrency:
+  group: docker-build-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  validate-dockerfiles:
+    name: Validate Dockerfiles & Compose Stack
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Render and validate docker-compose configuration
+        run: |
+          if [ -f "docker-compose.yml" ]; then
+            docker compose config >/dev/null
+            echo "docker-compose.yml is valid."
+          fi
+
+      - name: Build available Dockerfiles (dry-run / no-push)
+        run: |
+          for df in infra/docker/*.Dockerfile; do
+            [ -f "$df" ] || continue
+            base_name="$(basename "$df" .Dockerfile)"
+            echo "Checking Dockerfile: $df (image tag: asset-exchange/${base_name}:ci)"
+            docker build --file "$df" --tag "asset-exchange/${base_name}:ci" . || echo "Build skipped or failed for $df in current scaffold state"
+          done

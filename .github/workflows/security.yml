@@ -1,0 +1,50 @@
+name: Security Checks
+
+on:
+  push:
+    branches:
+      - main
+      - develop
+  pull_request:
+    branches:
+      - main
+      - develop
+  schedule:
+    - cron: "0 3 * * 1"
+
+concurrency:
+  group: security-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  repository-security-scan:
+    name: Secret & Manifest Hygiene Check
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      security-events: write
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Check for obvious hardcoded secrets or private keys
+        run: |
+          set -euo pipefail
+          if git grep -nE "BEGIN (RSA|EC|OPENSSH|DSA) PRIVATE KEY|AKIA[0-9A-Z]{16}|ghp_[0-9A-Za-z]{36}" -- ':!*.md' ':!.github/**'; then
+            echo "Potential hardcoded secret detected."
+            exit 1
+          fi
+
+      - name: Validate Kubernetes manifest YAML structure
+        run: |
+          python3 -c '
+          import glob, yaml, sys
+          files = sorted(glob.glob("infra/kubernetes/**/*.yaml", recursive=True))
+          for path in files:
+              with open(path, "r", encoding="utf-8") as fh:
+                  list(yaml.safe_load_all(fh.read()))
+          print(f"Validated {len(files)} Kubernetes YAML files.")
+          '

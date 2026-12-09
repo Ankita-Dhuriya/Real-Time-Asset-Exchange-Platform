@@ -1,0 +1,120 @@
+name: CI
+
+on:
+  push:
+    branches:
+      - main
+      - develop
+  pull_request:
+    branches:
+      - main
+      - develop
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  backend-gradle:
+    name: Backend Gradle Build & Unit Tests
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          java-version: "21"
+          distribution: "temurin"
+          cache: "gradle"
+
+      - name: Run Gradle build and unit tests
+        run: |
+          if [ -f "./gradlew" ]; then
+            chmod +x ./gradlew
+            ./gradlew test --no-daemon
+          elif command -v gradle >/dev/null 2>&1; then
+            gradle test --no-daemon
+          else
+            echo "Gradle wrapper not yet present in workspace; skipping Gradle test execution."
+          fi
+
+  web-app:
+    name: Web App Lint, Typecheck & Build
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: "npm"
+          cache-dependency-path: apps/web/package-lock.json
+
+      - name: Install dependencies and verify web app
+        working-directory: apps/web
+        run: |
+          if [ -f "package-lock.json" ]; then
+            npm ci
+          else
+            npm install
+          fi
+          npm run build --if-present
+
+  simulator-and-forecasting:
+    name: Simulator & Forecasting Tests
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: "pip"
+
+      - name: Install simulator and forecasting dependencies and run tests
+        run: |
+          python -m pip install --upgrade pip
+          if [ -f "apps/simulator/requirements.txt" ]; then
+            pip install -r apps/simulator/requirements.txt
+          fi
+          if [ -f "services/forecasting/requirements.txt" ]; then
+            pip install -r services/forecasting/requirements.txt
+          fi
+          pip install pytest
+          if [ -d "apps/simulator/tests" ]; then
+            pytest apps/simulator/tests
+          fi
+          if [ -d "services/forecasting/tests" ]; then
+            pytest services/forecasting/tests
+          fi
+
+  config-and-docs-check:
+    name: Compose, Kubernetes & Docs Structure Check
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Validate Compose configuration
+        run: |
+          if [ -f "docker-compose.yml" ]; then
+            docker compose config -q
+          fi
