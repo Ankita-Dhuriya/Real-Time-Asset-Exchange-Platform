@@ -1,36 +1,39 @@
-# Implemented Vs Simulated
-
 # Implemented vs. Simulated Capability Register
 
 ## 1. Purpose
 
-This document distinguishes implemented behavior, simulated integrations, placeholders, and capabilities that still require verification in the Real-Time Asset Exchange platform.
+This document distinguishes implemented behavior, simulated integrations, placeholders, generated artifacts, architecture-only specifications, and capabilities that still require verification in the Real-Time Asset Exchange platform.
 
 The repository describes a distributed asset exchange with asset discovery, reservations, capacity management, allocation, pricing, notifications, and supporting infrastructure. Architectural documentation and source files alone do not prove that every component is production-ready or that its behavior has been validated under real operating conditions.
 
-This register prevents demonstrations, simulations, and planned integrations from being presented as completed production capabilities.
+This register prevents demonstrations, simulations, generated scaffolds, and planned integrations from being presented as completed production capabilities.
 
-## 2. Status Definitions
+## 2. Maturity and Status Classification
 
-| Status | Meaning | Evidence required |
+Every capability or component is classified using four primary maturity labels paired with verification evidence:
+
+| Maturity Label | Meaning | Evidence required |
 |---|---|---|
-| Implemented | Application logic or infrastructure configuration exists in the repository | Source review and relevant automated tests |
-| Implemented and verified | Behavior has passed defined validation checks | Reproducible test results and recorded evidence |
-| Simulated | A local component emulates an external system or production behavior | Simulator implementation and documented limitations |
-| Placeholder | The file or integration is intentionally incomplete | Explicit placeholder marker and completion criteria |
-| Planned | The capability is described but implementation is not established | Requirements, design, or implementation backlog |
-| Unknown | Available evidence is insufficient to classify the capability | Repository inspection and verification |
+| `IMPLEMENTED` | Concrete application logic, configuration, or tests exist in the repository for the capability | Source inspection and relevant automated or integration test results |
+| `SIMULATED` | A local simulator, mock, stub, or synthetic generator emulates an external system or workload | Simulator implementation, deterministic/seed assumptions, and documented gaps |
+| `ARCHITECTURE-ONLY` | Capability is specified in docs, ADRs, schemas, or target designs without verified runtime implementation | Design reference and explicit backlog/completion criteria |
+| `GENERATED` | Artifacts, templates, or scaffolds produced by tooling or code/config generation without manual production hardening | Generation source/context and post-generation review/test evidence |
 
-A status must be assigned per capability, not inferred from the existence of a directory, interface, schema, or documentation page.
+A maturity label must be assigned per capability, not inferred from the existence of a directory, interface, schema, or documentation page.
 
-## 3. Known Simulated and Placeholder Components
+## 3. Reconciled Component Status
 
-| Component | Known status | Interpretation | Production completion requirement |
+| Component | Maturity Label | Interpretation | Completion / Verification Requirement |
 |---|---|---|---|
-| `PushNotificationSender.kt` | Simulated | Notification delivery is represented by a simulated sender; successful invocation does not prove delivery to a real push provider | Integrate a provider SDK or API, manage credentials, handle delivery receipts and provider failures, and test retry behavior |
-| `payment-status-changed.json` | Placeholder | The event contract is not evidence of a working payment integration | Finalize the event schema, ownership, versioning, and compatibility rules; implement and test the producing and consuming workflows |
-| `V009__create_payments.sql` | Placeholder | The migration does not establish a complete payment persistence model | Define payment lifecycle, provider references, constraints, reconciliation requirements, and migration tests |
-| `docs/16-ai/model-versioning.md` | Placeholder | AI model-versioning procedures are not established by this document path alone | Define model artifacts, immutable version identifiers, promotion and rollback rules, compatibility, and audit history |
+| Reservation lifecycle & concurrency (`ReservationService`, `ConcurrencyReservationTest`) | `IMPLEMENTED` | Core reservation creation, state transitions, idempotency, and capacity protection exist with concurrency tests | Verify end-to-end persistence, broker/outbox durability, and fault recovery under deployed conditions |
+| Anomaly detection & validation (`AnomalyDetector`, `AnomalyService`, `prediction.py`) | `IMPLEMENTED` | Z-score detection, finite-score sanitization, and schema guards are implemented and unit-tested | Validate model/serving integration, dataset evaluation, and fallback behavior under production load |
+| Web reservation API & session handling (`client.ts`, `reservations.ts`, `useReservations.ts`, `ReservationPage.tsx`) | `IMPLEMENTED` | Structured API error parsing, session-expiration handling, and error/retry UI states are implemented | Run browser/integration tests against live auth and error payloads |
+| `PushNotificationSender.kt` | `SIMULATED` | Notification delivery is represented by a simulated sender; successful invocation does not prove delivery to a real push provider | Integrate a provider SDK or API, manage credentials, handle delivery receipts and provider failures, and test retry behavior |
+| Deterministic traffic & failure simulation | `SIMULATED` | Synthetic workload and failure injection simulate traffic and faults rather than real production user behavior | Pair simulation results with real workload traces and fault-injection runs against deployed services |
+| `payment-status-changed.json` | `ARCHITECTURE-ONLY` | The event contract defines a planned payment state change but is not a working payment integration | Finalize event schema, ownership, versioning, and compatibility rules; implement and test producing and consuming workflows |
+| `V009__create_payments.sql` | `ARCHITECTURE-ONLY` | The migration sketches payment storage intent rather than a complete, verified payment persistence model | Define payment lifecycle, provider references, constraints, reconciliation requirements, and migration tests |
+| `docs/16-ai/model-versioning.md` | `ARCHITECTURE-ONLY` | AI model-versioning procedures are documented as target design rather than proven operational tooling | Define model artifacts, immutable version identifiers, promotion and rollback rules, compatibility, and audit history |
+| Scaffolded dashboards, stubs & generated manifests | `GENERATED` | Generated or templated files provide starting structure and may not reflect verified live telemetry or cluster state | Review generated fields, bind to live verified metrics/endpoints, and validate in a target environment |
 
 The exact implementation state of other components must be confirmed by examining the current source, configuration, and test evidence. This register does not claim that every other component is complete or production-verified.
 
@@ -79,7 +82,7 @@ Validation should establish:
 - Whether retries can create duplicate allocations or charges.
 - Whether unavailable dependencies cause safe failure or controlled fallback.
 
-If payment processing remains a placeholder, allocation and pricing must not be represented as proof that real payments can be authorized, captured, refunded, or reconciled.
+If payment processing remains `ARCHITECTURE-ONLY` or incomplete, allocation and pricing must not be represented as proof that real payments can be authorized, captured, refunded, or reconciled.
 
 ### 4.4 Notifications
 
@@ -93,7 +96,7 @@ Validation should establish:
 - Whether delivery status is observable.
 - Whether provider credentials and sensitive payloads are protected.
 
-For the known simulated push sender, report simulated delivery rather than confirmed external delivery.
+For the `SIMULATED` push sender, report simulated delivery rather than confirmed external delivery.
 
 ### 4.5 AI and forecasting
 
@@ -104,7 +107,7 @@ Validation should establish:
 - Whether a real dataset and training pipeline exist.
 - Whether trained model artifacts can be reproduced and identified.
 - Whether evaluation results are generated from a defined dataset.
-- Whether inference is served by a working model or a deterministic mock.
+- Whether inference is served by a working model or a deterministic mock/simulator (`SIMULATED`).
 - Whether predictions affect downstream decisions.
 - Whether model failures and stale predictions are handled safely.
 
@@ -112,7 +115,7 @@ Do not claim measured accuracy, production inference, online learning, drift det
 
 ### 4.6 Infrastructure and observability
 
-Configuration files for Docker, Terraform, Kubernetes, metrics, tracing, or alerting demonstrate configuration intent. They do not independently prove successful deployment or operational readiness.
+Configuration files for Docker, Terraform, Kubernetes, metrics, tracing, or alerting demonstrate configuration intent (`IMPLEMENTED` or `GENERATED` config). They do not independently prove successful deployment or operational readiness.
 
 Validation should establish:
 
@@ -131,7 +134,7 @@ Each capability should have an evidence record containing:
 |---|---|
 | Capability | The specific behavior under evaluation |
 | Implementation location | Relevant source, configuration, or schema paths |
-| Classification | Implemented, verified, simulated, placeholder, planned, or unknown |
+| Maturity & verification status | `IMPLEMENTED`, `SIMULATED`, `ARCHITECTURE-ONLY`, or `GENERATED`, plus whether verified by tests/runtime evidence |
 | Test evidence | Test name, command, environment, and result |
 | Failure coverage | Relevant negative, concurrency, or recovery tests |
 | External dependencies | Providers, brokers, databases, or services required |
@@ -143,8 +146,10 @@ Evidence must be reproducible where practical. A successful local test should no
 ## 6. Completion Checklist
 
 - [ ] Review every externally visible capability against the current implementation.
-- [ ] Identify simulated clients, fake providers, stubs, mocks, and deterministic fixtures.
-- [ ] Identify incomplete schemas, migrations, adapters, and configuration.
+- [ ] Tag each capability with `IMPLEMENTED`, `SIMULATED`, `ARCHITECTURE-ONLY`, or `GENERATED`.
+- [ ] Identify simulated clients, fake providers, stubs, mocks, and deterministic fixtures (`SIMULATED`).
+- [ ] Identify generated scaffolds, templates, or unreviewed outputs (`GENERATED`).
+- [ ] Identify design-only contracts, migrations, and specs (`ARCHITECTURE-ONLY`).
 - [ ] Link each capability to tests and test results.
 - [ ] Verify failure and recovery behavior for critical state transitions.
 - [ ] Record external dependencies that have not been exercised.
@@ -155,15 +160,15 @@ Evidence must be reproducible where practical. A successful local test should no
 
 Use precise statements such as:
 
-- "The reservation workflow is implemented and passes the listed concurrency tests."
-- "The push-notification sender is simulated; external delivery is not verified."
-- "The payment migration and status event remain placeholders."
-- "The deployment configuration exists, but a successful production deployment has not been established by this document."
+- "The reservation workflow is `IMPLEMENTED` and passes the listed concurrency tests."
+- "The push-notification sender is `SIMULATED`; external delivery is not verified."
+- "The payment migration and status event are `ARCHITECTURE-ONLY` placeholders and are not implemented end-to-end."
+- "The deployment or dashboard artifact is `GENERATED` or configuration-only; live deployed health has not been established by this document alone."
 
 Avoid unqualified claims such as "fully production-ready," "payment integration complete," or "AI accuracy validated" unless the required implementation and evidence exist.
 
 ## 8. Maintenance
 
-Update this register whenever a placeholder is replaced, a simulated adapter becomes a real integration, a capability is added, or new verification evidence becomes available.
+Update this register whenever an `ARCHITECTURE-ONLY` item is implemented, a `SIMULATED` adapter becomes a real integration, a `GENERATED` artifact is modified or verified, a capability is added, or new verification evidence becomes available.
 
 The repository's current code, test output, deployment records, and operational evidence take precedence over assumptions based solely on architectural intent.

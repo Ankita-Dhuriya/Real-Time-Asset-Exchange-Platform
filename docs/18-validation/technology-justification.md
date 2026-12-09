@@ -1,14 +1,12 @@
-# Technology Justification
-
 # Technology Justification and Architectural Trade-offs
 
 ## 1. Purpose
 
-This document explains the architectural role, benefits, trade-offs, and validation requirements of the technologies selected for the Real-Time Asset Exchange platform.
+This document explains the architectural role, benefits, trade-offs, maturity status, and validation requirements of the technologies selected for the Real-Time Asset Exchange platform.
 
 The platform uses a distributed-service architecture with Kotlin services, a React/Vite web application, a Python simulator and forecasting component, PostgreSQL, Kafka, Redis, OpenSearch, container tooling, infrastructure-as-code, and observability components.
 
-Technology selection must be evaluated against actual business requirements and operational constraints. Using a technology does not automatically make a system scalable, reliable, secure, or production-ready.
+Technology selection must be evaluated against actual business requirements and operational constraints, explicitly distinguishing `IMPLEMENTED`, `SIMULATED`, `ARCHITECTURE-ONLY`, and `GENERATED` components. Using a technology or having a configuration file does not automatically make a system scalable, reliable, secure, or production-ready.
 
 This document records the rationale to validate, the trade-offs to manage, and the evidence required before making performance or readiness claims.
 
@@ -26,29 +24,30 @@ Technology decisions should be evaluated against:
 - Deployment, monitoring, and recovery requirements.
 - Cost of infrastructure and ongoing maintenance.
 - Compatibility with existing APIs, event contracts, and data models.
+- Honest alignment between claimed maturity (`IMPLEMENTED`, `SIMULATED`, `ARCHITECTURE-ONLY`, `GENERATED`) and actual repository/runtime evidence.
 
 A simpler alternative should be preferred when it satisfies the requirements with less operational risk.
 
 ## 3. Technology Summary
 
-| Technology | Architectural role | Main benefit | Main trade-off |
-|---|---|---|---|
-| Kotlin | Backend service implementation | Strong typing, JVM ecosystem, expressive domain modeling | Runtime and build complexity; JVM resource management |
-| Spring Boot | Backend application framework, where used | Dependency injection, web support, configuration, integration ecosystem | Framework conventions and application overhead |
-| React | Web dashboard and user interfaces | Component-based UI development and interactive operational views | Client state, accessibility, and frontend testing complexity |
-| Vite | Frontend development and build tooling | Fast local development and modern frontend builds | Production delivery still requires appropriate hosting and deployment configuration |
-| Python | Simulator and forecasting workloads | Productive data processing, simulation, and ML ecosystem | Dependency management, runtime differences, and deployment coordination |
-| PostgreSQL | Durable relational storage | Transactions, constraints, relational queries, and consistency controls | Write contention, schema evolution, and scaling considerations |
-| Kafka | Asynchronous event transport | Durable event streams, consumer groups, and replay capabilities | Partitioning, ordering boundaries, consumer lag, and operational complexity |
-| Redis | Cache and short-lived coordination support | Low-latency reads and suitable transient data structures | Eviction, expiration, stale values, and coordination correctness |
-| OpenSearch | Marketplace search and indexing | Search-oriented queries and indexing capabilities | Eventual index consistency, storage cost, and cluster operations |
-| Docker | Container packaging | Repeatable application packaging and runtime isolation | Image security, size, and image lifecycle management |
-| Terraform | Infrastructure as code | Reviewable and repeatable infrastructure definitions | State management, provider differences, and change-management risk |
-| Kubernetes | Container orchestration, where deployed | Scheduling, service discovery, and workload lifecycle management | Operational overhead and additional failure modes |
-| Prometheus | Metrics collection, where configured | Time-series metrics and alerting integrations | Cardinality management, retention, and instrumentation requirements |
-| OpenTelemetry | Telemetry instrumentation and propagation | Common instrumentation model for traces, metrics, and logs | Context propagation and backend integration require correct configuration |
+| Technology | Maturity Status | Architectural role | Main benefit | Main trade-off |
+|---|---|---|---|---|
+| Kotlin | `IMPLEMENTED` | Backend service implementation | Strong typing, JVM ecosystem, expressive domain modeling | Runtime and build complexity; JVM resource management |
+| Spring Boot | `IMPLEMENTED` | Backend application framework, where used | Dependency injection, web support, configuration, integration ecosystem | Framework conventions and application overhead |
+| React | `IMPLEMENTED` | Web dashboard and user interfaces | Component-based UI development and interactive operational views | Client state, accessibility, and frontend testing complexity |
+| Vite | `IMPLEMENTED` | Frontend development and build tooling | Fast local development and modern frontend builds | Production delivery still requires appropriate hosting and deployment configuration |
+| Python | `IMPLEMENTED` / `SIMULATED` | Simulator and forecasting workloads | Productive data processing, simulation, and ML ecosystem | Dependency management, runtime differences, and simulated vs. trained model boundaries |
+| PostgreSQL | `IMPLEMENTED` | Durable relational storage | Transactions, constraints, relational queries, and consistency controls | Write contention, schema evolution, and scaling considerations |
+| Kafka | `IMPLEMENTED` | Asynchronous event transport | Durable event streams, consumer groups, and replay capabilities | Partitioning, ordering boundaries, consumer lag, and operational complexity |
+| Redis | `IMPLEMENTED` | Cache and short-lived coordination support | Low-latency reads and suitable transient data structures | Eviction, expiration, stale values, and coordination correctness |
+| OpenSearch | `ARCHITECTURE-ONLY` / `IMPLEMENTED` (config) | Marketplace search and indexing | Search-oriented queries and indexing capabilities | Eventual index consistency, storage cost, and cluster operations |
+| Docker | `IMPLEMENTED` | Container packaging and local orchestration | Repeatable application packaging and runtime isolation | Image security, size, and image lifecycle management |
+| Terraform | `ARCHITECTURE-ONLY` / `GENERATED` | Infrastructure as code | Reviewable and repeatable infrastructure definitions | State management, provider differences, and change-management risk |
+| Kubernetes | `IMPLEMENTED` / `GENERATED` | Container orchestration manifests | Scheduling, service discovery, and workload lifecycle management | Operational overhead and additional failure modes |
+| Prometheus | `IMPLEMENTED` / `GENERATED` | Metrics collection and dashboarding | Time-series metrics and alerting integrations | Cardinality management, retention, and instrumentation requirements |
+| OpenTelemetry | `IMPLEMENTED` | Telemetry instrumentation and propagation | Common instrumentation model for traces, metrics, and logs | Context propagation and backend integration require correct configuration |
 
-The repository must be inspected to confirm which technologies are actually configured, which are used by executable components, and which remain architectural intentions.
+The repository must be inspected to confirm which technologies are `IMPLEMENTED` in executable components, which rely on `SIMULATED` behavior, which are `GENERATED` artifacts, and which remain `ARCHITECTURE-ONLY` intentions.
 
 ## 4. Kotlin and Spring Boot
 
@@ -110,15 +109,15 @@ React supports interactive dashboards for assets, reservations, allocation statu
 
 ### Rationale
 
-Python is suitable for generating synthetic workload patterns, injecting controlled failures, processing time-series data, and developing forecasting or anomaly-detection models.
+Python is suitable for generating synthetic workload patterns (`SIMULATED`), injecting controlled failures, processing time-series data, and developing forecasting or anomaly-detection models (`IMPLEMENTED`).
 
 Separating simulation and model-development workloads from the Kotlin transaction services allows different execution and dependency requirements.
 
 ### Trade-offs
 
-- Synthetic workloads may not reflect real user behavior or production distributions.
+- Synthetic workloads (`SIMULATED`) may not reflect real user behavior or production distributions.
 - Python and JVM services need compatible API and event contracts.
-- Model dependencies and artifacts need reproducible versioning.
+- Model dependencies and artifacts need reproducible versioning (`docs/16-ai/model-versioning.md` remains `ARCHITECTURE-ONLY`).
 - Inference latency can affect downstream workflows if predictions are on a synchronous path.
 - Data leakage, weak baselines, and distribution shifts can make model evaluation misleading.
 
@@ -129,7 +128,7 @@ Separating simulation and model-development workloads from the Kotlin transactio
 - Compare forecasting performance against a simple baseline.
 - Separate training, validation, and test data appropriately.
 - Measure inference latency and behavior when the model is unavailable.
-- Clearly distinguish simulated model output from output produced by a trained model.
+- Clearly distinguish `SIMULATED` model/workload output from output produced by an `IMPLEMENTED` model or verified dataset.
 
 ## 7. PostgreSQL for Durable State
 
@@ -149,7 +148,7 @@ Potentially appropriate data includes:
 
 - High-contention rows can limit write throughput.
 - Poorly scoped transactions can increase lock duration.
-- Schema migrations can affect availability if not planned carefully.
+- Schema migrations can affect availability if not planned carefully (`ARCHITECTURE-ONLY` placeholders such as payment schema extensions must not be treated as complete).
 - Read replicas, if introduced, may expose replication lag.
 - Database transactions do not automatically include Kafka publication or external provider operations.
 
@@ -168,7 +167,7 @@ Potentially appropriate data includes:
 
 Kafka can decouple services that publish and consume business events. It supports independent consumer groups and replay of retained events, which can help with asynchronous workflows and recovery.
 
-Potential events include asset changes, reservation lifecycle changes, allocation outcomes, and pricing or notification updates, subject to the finalized event contracts.
+Potential events include asset changes, reservation lifecycle changes, allocation outcomes, and pricing or notification updates, subject to the finalized event contracts (`ARCHITECTURE-ONLY` schemas must be separated from `IMPLEMENTED` producers/consumers).
 
 ### Trade-offs
 
@@ -265,6 +264,7 @@ Kubernetes can coordinate container scheduling, service discovery, and workload 
 - Infrastructure state and credentials require protection.
 - Resource requests, limits, health checks, and rollout settings need workload-specific tuning.
 - Rollback behavior depends on the application, schema, and infrastructure changes involved.
+- Manifests or configs marked `GENERATED` or `ARCHITECTURE-ONLY` require explicit verification before treating them as production-ready.
 
 ### Validation
 
@@ -371,7 +371,7 @@ Where an existing ADR covers the decision, update that record instead of creatin
 
 ## 16. Verification Checklist
 
-- [ ] Every technology has a clear architectural purpose.
+- [ ] Every technology has a clear architectural purpose and maturity tag (`IMPLEMENTED`, `SIMULATED`, `ARCHITECTURE-ONLY`, `GENERATED`).
 - [ ] Actual repository usage has been distinguished from planned usage.
 - [ ] Critical correctness guarantees do not depend on unverified assumptions.
 - [ ] Database and event consistency boundaries are documented.
@@ -390,4 +390,4 @@ Technology selection is a means to satisfy business and engineering requirements
 
 The Real-Time Asset Exchange platform should be evaluated on measurable outcomes: correctness of reservations and capacity, integrity of asset data, safe recovery from partial failures, secure access boundaries, reliable event processing, usable marketplace discovery, and reproducible operational behavior.
 
-Documented architecture explains the intended design. Implementation and validation evidence establish what the system actually delivers.
+Documented architecture explains the intended design. Implementation, maturity classification, and validation evidence establish what the system actually delivers.
